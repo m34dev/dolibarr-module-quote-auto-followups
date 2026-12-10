@@ -14,16 +14,18 @@ Automatic follow-ups for commercial proposals (quotes) and unpaid customer invoi
 - A "Follow up by email" button on the quote card sends a follow-up manually.
 - The email uses a native Dolibarr email template of type "Commercial proposals" (a default one is created on activation), with the standard substitution variables.
 - Emails in several languages: create one template per language with the same label and set its Language field. When multi-language support is enabled (`MAIN_MULTILANGS`), the variant used is the one matching the default language of the first follow-up contact, else of the third party, else the language of the contact's or third party's country (falling back to the main language, e.g. `es_ES` for `es_MX`, then to the variant without language). The attached PDF is generated in the same language.
-- A "Next follow-up" field shows the date of the next automatic follow-up on the quote card and as a column of the quote list (empty when the quote is no longer followed up). It is updated every hour by the scheduled job, when the quote changes and when the setup is saved.
+- A "Next follow-up" field shows the date of the next automatic follow-up on the quote card and as a column of the quote list (empty when the quote is no longer followed up). It is updated every hour by the scheduled job, when the quote changes and when the setup is saved. A "Follow-up status" line on the card tells whether follow-ups are active or overdue, or why they stopped.
+- A new quote starts with follow-ups on and no follow-up history, including when it is cloned: follow-up fields are not copied.
 - Dedicated permissions: see follow-up information, send follow-ups manually, change follow-up settings of a quote.
 
 ### Invoices
 
 - A second scheduled job sends a payment reminder, with the invoice PDF attached, to the contacts having the "Customer invoice contact" role on each unpaid overdue invoice whose follow-up is due.
 - Only standard and down payment invoices, validated, without any partial payment (payment, credit note or down payment used) are followed up. Follow-ups stop when the invoice is paid, partially paid or abandoned, when the maximum number of follow-ups is reached, or when "Do not follow up" is checked on the invoice.
+- An invoice created from a quote, or cloned, does not inherit its follow-up fields ("Do not follow up" included).
 - Delays are a list of days (e.g. `3,10,20`): the 1st follow-up is due that many days after the due date of the invoice, the next ones after the previous follow-up.
 - A start date (set to the activation day) excludes invoices due before it, so the existing overdue invoices are not all followed up at once.
-- Same features as quotes otherwise: sending hours and batch size, sender, BCC, native email template of type "Invoices" (a default one is created on activation) with language variants, agenda events, "Last follow-up error" and "Next follow-up" fields, "Follow up by email" button, dedicated permissions.
+- Same features as quotes otherwise: sending hours and batch size, sender, BCC, native email template of type "Invoices" (a default one is created on activation) with language variants, agenda events, "Last follow-up error", "Next follow-up" and "Follow-up status", "Follow up by email" button, dedicated permissions.
 - Useful substitution variables: `__AMOUNT_FORMATTED__`, `__AMOUNT_REMAIN_FORMATTED__`, `__DATE_DUE_YMD__`, `__QAF_DAYS_OVERDUE__`, `__ONLINE_PAYMENT_URL__`.
 
 ### Prerequisites

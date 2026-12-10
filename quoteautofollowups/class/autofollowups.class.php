@@ -127,14 +127,6 @@ abstract class AutoFollowupsBase
 	abstract public function getEditableFields();
 
 	/**
-	 * Is this object of the type handled by this class.
-	 *
-	 * @param	mixed	$object		Object
-	 * @return	bool
-	 */
-	abstract public function isHandledObject($object);
-
-	/**
 	 * Load an object with its extrafields.
 	 *
 	 * @param	int		$id		Object id
@@ -172,7 +164,7 @@ abstract class AutoFollowupsBase
 	 * Objects of the current entity that can be followed up automatically, with their due date. Same rules
 	 * as canBeFollowedUp() and getNextFollowupDate(), filtered in SQL.
 	 *
-	 * @return	array<int,array{id:int,due:int,nextdate:int}>|int	List, or -1 on SQL error
+	 * @return	array<int,array{id:int,due:int}>|int	List, or -1 on SQL error
 	 */
 	abstract protected function fetchCandidates();
 
@@ -549,6 +541,7 @@ abstract class AutoFollowupsBase
 	{
 		$object = $this->fetchObject($id);
 		if (!$object) {
+			$this->error = 'Failed to load '.$this->getElementType().' id '.((int) $id);
 			return null;
 		}
 		if ($this->refreshNextDate($object) < 0) {
@@ -576,23 +569,10 @@ abstract class AutoFollowupsBase
 			}
 		}
 
-		$nbupdated = 0;
-		$ids = array();
-		foreach ($candidates as $candidate) {
-			$ids[$candidate['id']] = true;
-			$due = (int) $candidate['due'];
-			if ($this->sameDay($due, (int) $candidate['nextdate'])) {
-				continue;
-			}
-			if ($this->saveFieldsById($candidate['id'], array('qaf_nextdate' => ($due ? $due : null))) < 0) {
-				return -1;
-			}
-			$nbupdated++;
-		}
-
-		// Objects that are no longer followed up
+		// Dates currently stored. Read here rather than in fetchCandidates(), so that sending keeps working
+		// on an install updated without reactivating the module, where the column does not exist yet.
 		$table = $this->db->prefix().$this->getElementType();
-		$sql = "SELECT ef.fk_object FROM ".$table."_extrafields as ef";
+		$sql = "SELECT ef.fk_object, ef.qaf_nextdate FROM ".$table."_extrafields as ef";
 		$sql .= " INNER JOIN ".$table." as t ON t.rowid = ef.fk_object";
 		$sql .= " WHERE ef.qaf_nextdate IS NOT NULL AND t.entity = ".((int) $conf->entity);
 		$resql = $this->db->query($sql);
@@ -601,13 +581,29 @@ abstract class AutoFollowupsBase
 			dol_syslog(__METHOD__.' '.$this->error, LOG_ERR);
 			return -1;
 		}
-		$toclear = array();
+		$stored = array();
 		while ($obj = $this->db->fetch_object($resql)) {
-			if (!isset($ids[(int) $obj->fk_object])) {
-				$toclear[] = (int) $obj->fk_object;
-			}
+			$stored[(int) $obj->fk_object] = $this->toTimestamp($obj->qaf_nextdate);
 		}
 		$this->db->free($resql);
+
+		$nbupdated = 0;
+		foreach ($candidates as $candidate) {
+			$id = (int) $candidate['id'];
+			$due = (int) $candidate['due'];
+			$current = ($stored[$id] ?? 0);
+			unset($stored[$id]);
+			if ($this->sameDay($due, $current)) {
+				continue;
+			}
+			if ($this->saveFieldsById($id, array('qaf_nextdate' => ($due ? $due : null))) < 0) {
+				return -1;
+			}
+			$nbupdated++;
+		}
+
+		// What is left is no longer followed up
+		$toclear = array_keys($stored);
 
 		foreach (array_chunk($toclear, 500) as $chunk) {
 			$sql = "UPDATE ".$table."_extrafields SET qaf_nextdate = NULL WHERE fk_object IN (".$this->db->sanitize(implode(',', $chunk)).")";
@@ -1312,7 +1308,7 @@ abstract class AutoFollowupsBase
 	/**
 	 * Objects whose automatic follow-up is due, most overdue first.
 	 *
-	 * @return	array<int,array{id:int,due:int,nextdate:int}>|int	List, or -1 on SQL error
+	 * @return	array<int,array{id:int,due:int}>|int	List, or -1 on SQL error
 	 */
 	public function fetchDueObjects()
 	{

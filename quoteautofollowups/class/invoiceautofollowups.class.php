@@ -112,14 +112,6 @@ class InvoiceAutoFollowups extends AutoFollowupsBase
 	/**
 	 * @inheritDoc
 	 */
-	public function isHandledObject($object)
-	{
-		return is_object($object) && $object instanceof Facture;
-	}
-
-	/**
-	 * @inheritDoc
-	 */
 	public function fetchObject($id)
 	{
 		$invoice = new Facture($this->db);
@@ -277,7 +269,7 @@ class InvoiceAutoFollowups extends AutoFollowupsBase
 	 * Invoices that can be followed up automatically, with their due date. Same rules as canBeFollowedUp(),
 	 * filtered in SQL; the due date is computed in PHP with computeDueDate().
 	 *
-	 * @return	array<int,array{id:int,due:int,nextdate:int}>|int	List, or -1 on SQL error
+	 * @return	array<int,array{id:int,due:int}>|int	List, or -1 on SQL error
 	 */
 	protected function fetchCandidates()
 	{
@@ -289,7 +281,7 @@ class InvoiceAutoFollowups extends AutoFollowupsBase
 		}
 		$startdate = $this->getStartDate();
 
-		$sql = "SELECT f.rowid, f.date_lim_reglement, ef.qaf_count, ef.qaf_lastdate, ef.qaf_nextdate,";
+		$sql = "SELECT f.rowid, f.date_lim_reglement, ef.qaf_count, ef.qaf_lastdate,";
 		$sql .= " ".$this->sqlLastEventDate(self::EVENT_FAILED, 'f.rowid')." as last_failed";
 		$sql .= " FROM ".$this->db->prefix()."facture as f";
 		$sql .= " LEFT JOIN ".$this->db->prefix()."facture_extrafields as ef ON ef.fk_object = f.rowid";
@@ -324,7 +316,6 @@ class InvoiceAutoFollowups extends AutoFollowupsBase
 					$this->toTimestamp($obj->qaf_lastdate),
 					$this->toTimestamp($obj->last_failed)
 				),
-				'nextdate' => $this->toTimestamp($obj->qaf_nextdate),
 			);
 		}
 		$this->db->free($resql);

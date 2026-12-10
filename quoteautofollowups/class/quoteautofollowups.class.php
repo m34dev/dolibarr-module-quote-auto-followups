@@ -99,14 +99,6 @@ class QuoteAutoFollowups extends AutoFollowupsBase
 	/**
 	 * @inheritDoc
 	 */
-	public function isHandledObject($object)
-	{
-		return is_object($object) && $object instanceof Propal;
-	}
-
-	/**
-	 * @inheritDoc
-	 */
 	public function fetchObject($id)
 	{
 		$propal = new Propal($this->db);
@@ -263,7 +255,7 @@ class QuoteAutoFollowups extends AutoFollowupsBase
 	 * the due date depends on the delays list and on several dates, so it is computed in PHP with
 	 * computeDueDate(), the same function the quote card uses.
 	 *
-	 * @return	array<int,array{id:int,due:int,nextdate:int}>|int	List, or -1 on SQL error
+	 * @return	array<int,array{id:int,due:int}>|int	List, or -1 on SQL error
 	 */
 	protected function fetchCandidates()
 	{
@@ -275,7 +267,7 @@ class QuoteAutoFollowups extends AutoFollowupsBase
 		}
 		$startdate = $this->getStartDate();
 
-		$sql = "SELECT p.rowid, p.date_valid, ef.qaf_sentdate, ef.qaf_count, ef.qaf_lastdate, ef.qaf_nextdate,";
+		$sql = "SELECT p.rowid, p.date_valid, ef.qaf_sentdate, ef.qaf_count, ef.qaf_lastdate,";
 		$sql .= " ".$this->sqlLastEventDate(self::EVENT_PROPAL_SENTBYMAIL, 'p.rowid')." as last_sent,";
 		$sql .= " ".$this->sqlLastEventDate(self::EVENT_FAILED, 'p.rowid')." as last_failed";
 		$sql .= " FROM ".$this->db->prefix()."propal as p";
@@ -310,7 +302,6 @@ class QuoteAutoFollowups extends AutoFollowupsBase
 					$this->toTimestamp($obj->qaf_lastdate),
 					$this->toTimestamp($obj->last_failed)
 				),
-				'nextdate' => $this->toTimestamp($obj->qaf_nextdate),
 			);
 		}
 		$this->db->free($resql);

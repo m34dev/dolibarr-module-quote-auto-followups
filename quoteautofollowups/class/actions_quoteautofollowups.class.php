@@ -18,8 +18,8 @@
 /**
  * \file    htdocs/quoteautofollowups/class/actions_quoteautofollowups.class.php
  * \ingroup quoteautofollowups
- * \brief   Hooks on the quote and invoice cards: "Follow up by email" button and its confirmation, and
- *          module permission on the follow-up extrafields
+ * \brief   Hooks on the quote and invoice cards: "Follow up by email" button and its confirmation,
+ *          follow-up status, and module permission on the follow-up extrafields
  */
 
 require_once __DIR__."/quoteautofollowups.class.php";
@@ -80,13 +80,14 @@ class ActionsQuoteAutoFollowups
 	 */
 	private function getHelper($object)
 	{
-		if (empty($object) || !is_object($object) || empty($object->id) || $object->id <= 0) {
+		if (!is_object($object) || empty($object->id)) {
 			return null;
 		}
-		foreach (array(new QuoteAutoFollowups($this->db), new InvoiceAutoFollowups($this->db)) as $helper) {
-			if ($helper->isHandledObject($object)) {
-				return $helper;
-			}
+		if ($object instanceof Propal) {
+			return new QuoteAutoFollowups($this->db);
+		}
+		if ($object instanceof Facture) {
+			return new InvoiceAutoFollowups($this->db);
 		}
 		return null;
 	}
@@ -233,5 +234,63 @@ class ActionsQuoteAutoFollowups
 		}
 
 		return 0;
+	}
+
+	/**
+	 * Show the "Follow-up status" line on the quote and invoice cards, next to the follow-up extrafields:
+	 * why the object is not followed up automatically, or whether its next follow-up is pending or overdue.
+	 * The date itself is the "Next follow-up" extrafield.
+	 *
+	 * core/tpl/extrafields_view.tpl.php prints $hookmanager->resPrint just before the extrafields rows,
+	 * inside the card table.
+	 *
+	 * @param	array<string,mixed>	$parameters		Hook metadatas
+	 * @param	CommonObject		&$object		The quote or invoice being displayed
+	 * @param	string				&$action		Current action (if set)
+	 * @param	HookManager			$hookmanager	Hook manager
+	 * @return	int									< 0 on error, 0 on success (append)
+	 */
+	public function formObjectOptions($parameters, &$object, &$action, $hookmanager)
+	{
+		global $langs;
+
+		if ($action == 'create') {
+			return 0;
+		}
+		$helper = $this->getHelper($object);
+		if (!$helper || !$this->hasRight($helper, 'read') || (int) $object->status == 0) {
+			return 0; // Draft: nothing to follow up yet
+		}
+
+		$langs->load("quoteautofollowups@quoteautofollowups");
+
+		$this->resprints = '<tr><td class="titlefield">'.$langs->trans('QAFFollowupStatus').'</td><td class="valuefield">'.$this->getStatusText($helper, $object).'</td></tr>';
+
+		return 0;
+	}
+
+	/**
+	 * Follow-up status of a quote or invoice, as shown by formObjectOptions().
+	 *
+	 * @param	AutoFollowupsBase	$helper		Business helper of the type
+	 * @param	CommonObject		$object		Quote or invoice
+	 * @return	string							HTML
+	 */
+	public function getStatusText($helper, $object)
+	{
+		global $langs;
+
+		$reason = '';
+		if (!$helper->canBeFollowedUp($object, $reason)) {
+			return '<span class="opacitymedium">'.$langs->trans($reason).'</span>';
+		}
+		if (!$helper->isAutoEnabled()) {
+			return '<span class="opacitymedium">'.$langs->trans('QAFStatusAutoDisabled').'</span>';
+		}
+		$due = $helper->getNextFollowupDate($object);
+		if ($due && $due <= dol_now()) {
+			return $langs->trans('QAFStatusOverdue');
+		}
+		return $langs->trans('QAFStatusActive', $helper->getState($object)['count'], $helper->getMaxFollowups());
 	}
 }

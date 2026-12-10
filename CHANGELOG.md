@@ -19,7 +19,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- "Next follow-up" of quotes is now a stored extrafield, updated by the scheduled job every hour, when the quote changes and when the setup is saved, instead of a line added on the quote card. It is empty when the quote is not followed up automatically.
+- The "Next follow-up" line of the quote card is now a stored extrafield, updated by the scheduled job every hour, when the quote changes and when the setup is saved. It is empty when the quote is not followed up automatically.
+- A "Follow-up status" line on the quote and invoice cards tells whether follow-ups are active or overdue, or why they stopped (signed, expired, partially paid, maximum reached...)
+- A new quote or invoice starts with empty follow-up fields and follow-ups on, including when it is cloned or created from a quote ("Do not follow up" is no longer copied from the quote to its invoice)
 - Module renamed "Auto Followups (quotes & invoices)" (technical name, settings and data unchanged)
 - The setup page is split in "Quotes" and "Invoices" tabs
 

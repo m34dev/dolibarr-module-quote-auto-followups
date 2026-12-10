@@ -101,19 +101,23 @@ QAFNextFollowupHelp = Date de la prochaine relance automatique, mise à jour tou
 QAFErrorRefreshNextDates = Les dates de prochaine relance n'ont pas pu être mises à jour : %s
 
 #
-# Quote card
+# Quote and invoice cards
 #
 QAFSendFollowupButton = Relancer par email
 QAFConfirmSendFollowupTitle = Relancer par email
 QAFConfirmSendFollowup = Envoyer la relance n°%s de ce devis, avec le PDF en pièce jointe, à : %s ?
 QAFFollowupSent = Relance envoyée.
 QAFFollowupFailed = La relance n'a pas pu être envoyée : %s
-QAFStopClosed = Aucune : devis signé, refusé ou facturé
-QAFStopNotValidated = Aucune : devis non validé
-QAFStopExpired = Aucune : date de validité dépassée
-QAFStopDoNotFollowup = Aucune : « Ne pas relancer » est coché
-QAFStopMaxReached = Aucune : nombre maximum de relances atteint
-QAFStopBeforeStartDate = Aucune : devis validé avant la date de début des relances automatiques
+QAFFollowupStatus = Statut des relances
+QAFStatusActive = Actives : %s relance(s) envoyée(s) sur %s
+QAFStatusOverdue = En retard : envoi à la prochaine exécution du travail planifié
+QAFStatusAutoDisabled = Relances automatiques désactivées dans la configuration du module
+QAFStopClosed = Arrêtées : devis signé, refusé ou facturé
+QAFStopNotValidated = Arrêtées : devis non validé
+QAFStopExpired = Arrêtées : date de validité dépassée
+QAFStopDoNotFollowup = Arrêtées : « Ne pas relancer » est coché
+QAFStopMaxReached = Arrêtées : nombre maximum de relances atteint
+QAFStopBeforeStartDate = Arrêtées : devis validé avant la date de début des relances automatiques
 
 #
 # Errors of a follow-up
@@ -197,12 +201,12 @@ QAFInvDefaultTemplateContent = Bonjour __CONTACTCIVNAME__,<br><br>Sauf erreur de
 QAFInvDoNotFollowupHelp = Si coché, cette facture n'est pas relancée automatiquement.
 QAFInvNextFollowupHelp = Date de la prochaine relance automatique, mise à jour toutes les heures par le travail planifié. Vide lorsque la facture n'est pas relancée automatiquement (payée, partiellement payée, abandonnée, ni standard ni d'acompte, « Ne pas relancer » coché, maximum atteint, échue avant la date de début ou relances automatiques désactivées).
 QAFInvConfirmSendFollowup = Envoyer la relance n°%s de cette facture, avec le PDF en pièce jointe, à : %s ?
-QAFInvStopType = Aucune : seules les factures standard et d'acompte sont relancées
-QAFInvStopClosed = Aucune : facture payée ou abandonnée
-QAFInvStopNotValidated = Aucune : facture non validée
-QAFInvStopNoDueDate = Aucune : facture sans date d'échéance
-QAFInvStopPartiallyPaid = Aucune : facture partiellement payée
-QAFInvStopBeforeStartDate = Aucune : facture échue avant la date de début des relances automatiques
+QAFInvStopType = Arrêtées : seules les factures standard et d'acompte sont relancées
+QAFInvStopClosed = Arrêtées : facture payée ou abandonnée
+QAFInvStopNotValidated = Arrêtées : facture non validée
+QAFInvStopNoDueDate = Arrêtées : facture sans date d'échéance
+QAFInvStopPartiallyPaid = Arrêtées : facture partiellement payée
+QAFInvStopBeforeStartDate = Arrêtées : facture échue avant la date de début des relances automatiques
 
 #
 # Invoice follow-ups: errors and agenda events

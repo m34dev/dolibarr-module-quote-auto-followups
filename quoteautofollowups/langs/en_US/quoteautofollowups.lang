@@ -101,19 +101,23 @@ QAFNextFollowupHelp = Date of the next automatic follow-up, updated every hour b
 QAFErrorRefreshNextDates = The next follow-up dates could not be updated: %s
 
 #
-# Quote card
+# Quote and invoice cards
 #
 QAFSendFollowupButton = Follow up by email
 QAFConfirmSendFollowupTitle = Follow up by email
 QAFConfirmSendFollowup = Send follow-up no. %s of this quote, with the PDF attached, to: %s?
 QAFFollowupSent = Follow-up sent.
 QAFFollowupFailed = The follow-up could not be sent: %s
-QAFStopClosed = None: quote signed, refused or billed
-QAFStopNotValidated = None: quote not validated
-QAFStopExpired = None: validity date passed
-QAFStopDoNotFollowup = None: "Do not follow up" is checked
-QAFStopMaxReached = None: maximum number of follow-ups reached
-QAFStopBeforeStartDate = None: quote validated before the start date of automatic follow-ups
+QAFFollowupStatus = Follow-up status
+QAFStatusActive = Active: %s of %s follow-ups sent
+QAFStatusOverdue = Overdue: sent at the next run of the scheduled job
+QAFStatusAutoDisabled = Automatic follow-ups disabled in the module setup
+QAFStopClosed = Stopped: quote signed, refused or billed
+QAFStopNotValidated = Stopped: quote not validated
+QAFStopExpired = Stopped: validity date passed
+QAFStopDoNotFollowup = Stopped: "Do not follow up" is checked
+QAFStopMaxReached = Stopped: maximum number of follow-ups reached
+QAFStopBeforeStartDate = Stopped: quote validated before the start date of automatic follow-ups
 
 #
 # Errors of a follow-up
@@ -197,12 +201,12 @@ QAFInvDefaultTemplateContent = Hello __CONTACTCIVNAME__,<br><br>Unless we are mi
 QAFInvDoNotFollowupHelp = If checked, this invoice is not followed up automatically.
 QAFInvNextFollowupHelp = Date of the next automatic follow-up, updated every hour by the scheduled job. Empty when the invoice is not followed up automatically (paid, partially paid, abandoned, not a standard or down payment invoice, "Do not follow up" checked, maximum reached, due before the start date or automatic follow-ups disabled).
 QAFInvConfirmSendFollowup = Send follow-up no. %s of this invoice, with the PDF attached, to: %s?
-QAFInvStopType = None: only standard and down payment invoices are followed up
-QAFInvStopClosed = None: invoice paid or abandoned
-QAFInvStopNotValidated = None: invoice not validated
-QAFInvStopNoDueDate = None: invoice without due date
-QAFInvStopPartiallyPaid = None: invoice partially paid
-QAFInvStopBeforeStartDate = None: invoice due before the start date of automatic follow-ups
+QAFInvStopType = Stopped: only standard and down payment invoices are followed up
+QAFInvStopClosed = Stopped: invoice paid or abandoned
+QAFInvStopNotValidated = Stopped: invoice not validated
+QAFInvStopNoDueDate = Stopped: invoice without due date
+QAFInvStopPartiallyPaid = Stopped: invoice partially paid
+QAFInvStopBeforeStartDate = Stopped: invoice due before the start date of automatic follow-ups
 
 #
 # Invoice follow-ups: errors and agenda events

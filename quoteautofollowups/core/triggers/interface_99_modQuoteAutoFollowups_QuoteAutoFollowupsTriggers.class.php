@@ -32,12 +32,12 @@ class InterfaceQuoteAutoFollowupsTriggers extends DolibarrTriggers
 	/**
 	 * @var string[] Events after which the next follow-up date of a quote is updated
 	 */
-	const PROPAL_EVENTS = array('PROPAL_VALIDATE', 'PROPAL_SENTBYMAIL', 'PROPAL_MODIFY', 'PROPAL_CLOSE_SIGNED', 'PROPAL_CLOSE_REFUSED', 'PROPAL_CLASSIFY_BILLED', 'PROPAL_REOPEN');
+	const PROPAL_EVENTS = array('PROPAL_CREATE', 'PROPAL_VALIDATE', 'PROPAL_SENTBYMAIL', 'PROPAL_MODIFY', 'PROPAL_CLOSE_SIGNED', 'PROPAL_CLOSE_REFUSED', 'PROPAL_CLASSIFY_BILLED', 'PROPAL_REOPEN');
 
 	/**
 	 * @var string[] Events after which the next follow-up date of an invoice is updated
 	 */
-	const BILL_EVENTS = array('BILL_VALIDATE', 'BILL_MODIFY', 'BILL_PAYED', 'BILL_UNPAYED', 'BILL_CANCEL');
+	const BILL_EVENTS = array('BILL_CREATE', 'BILL_VALIDATE', 'BILL_MODIFY', 'BILL_PAYED', 'BILL_UNPAYED', 'BILL_CANCEL');
 
 	/**
 	 * Constructor
@@ -56,11 +56,24 @@ class InterfaceQuoteAutoFollowupsTriggers extends DolibarrTriggers
 	}
 
 	/**
+	 * Values of the follow-up extrafields of a newly created quote or invoice: all empty.
+	 *
+	 * @param	AutoFollowupsBase	$helper		Business helper of the type
+	 * @return	array<string,null>
+	 */
+	public static function getCreateResetValues($helper)
+	{
+		return array_fill_keys(array_keys($helper->getFieldTypes()), null);
+	}
+
+	/**
 	 * Function called when a Dolibarr business event is done.
 	 *
+	 * - PROPAL_CREATE / BILL_CREATE: a new quote or invoice starts with no follow-up history and with
+	 *   follow-ups on. Dolibarr copies the extrafields of the original when cloning, and of the quote when
+	 *   creating an invoice from it, "Do not follow up" included; they are written before this trigger.
 	 * - PROPAL_VALIDATE / BILL_VALIDATE: a (re)validated quote or invoice is a new version, so its
-	 *   follow-up cycle starts over. This also covers cloned objects, which copy the extrafields of the
-	 *   original.
+	 *   follow-up cycle starts over.
 	 * - PROPAL_SENTBYMAIL: remember when the quote was first sent to the customer from Dolibarr, as the
 	 *   starting point of the follow-ups. The user can still change it by hand (e.g. quote sent from
 	 *   another mail client). Follow-up emails sent by this module do not fire this trigger.
@@ -91,7 +104,9 @@ class InterfaceQuoteAutoFollowupsTriggers extends DolibarrTriggers
 		}
 
 		$result = 1;
-		if ($action == 'PROPAL_VALIDATE' || $action == 'BILL_VALIDATE') {
+		if ($action == 'PROPAL_CREATE' || $action == 'BILL_CREATE') {
+			$result = $helper->saveFields($object, self::getCreateResetValues($helper));
+		} elseif ($action == 'PROPAL_VALIDATE' || $action == 'BILL_VALIDATE') {
 			$values = array(
 				'qaf_count' => 0,
 				'qaf_lastdate' => null,
