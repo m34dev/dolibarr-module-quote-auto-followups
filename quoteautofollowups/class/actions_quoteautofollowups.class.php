@@ -18,11 +18,12 @@
 /**
  * \file    htdocs/quoteautofollowups/class/actions_quoteautofollowups.class.php
  * \ingroup quoteautofollowups
- * \brief   Hooks on the quote card: "Follow up by email" button and its confirmation, next follow-up
- *          information, and module permission on the follow-up extrafields
+ * \brief   Hooks on the quote and invoice cards: "Follow up by email" button and its confirmation, and
+ *          module permission on the follow-up extrafields
  */
 
-require_once "quoteautofollowups.class.php";
+require_once __DIR__."/quoteautofollowups.class.php";
+require_once __DIR__."/invoiceautofollowups.class.php";
 
 /**
  * Class ActionsQuoteAutoFollowups
@@ -60,11 +61,6 @@ class ActionsQuoteAutoFollowups
 	 */
 	public $priority;
 
-	/**
-	 * @var string[] Extrafields of the quote that only users with the module 'write' permission may change
-	 */
-	const EDITABLE_FIELDS = array('qaf_donotfollowup', 'qaf_sentdate');
-
 
 	/**
 	 * Constructor
@@ -77,29 +73,50 @@ class ActionsQuoteAutoFollowups
 	}
 
 	/**
-	 * Is the hook running on a loaded quote.
+	 * Follow-up helper of the loaded object passed to the hook (quote or invoice).
 	 *
 	 * @param	CommonObject|null	$object		Object passed to the hook
+	 * @return	AutoFollowupsBase|null			Null if the object is not followed up by this module
+	 */
+	private function getHelper($object)
+	{
+		if (empty($object) || !is_object($object) || empty($object->id) || $object->id <= 0) {
+			return null;
+		}
+		foreach (array(new QuoteAutoFollowups($this->db), new InvoiceAutoFollowups($this->db)) as $helper) {
+			if ($helper->isHandledObject($object)) {
+				return $helper;
+			}
+		}
+		return null;
+	}
+
+	/**
+	 * Has the current user a module permission for the type of the helper.
+	 *
+	 * @param	AutoFollowupsBase	$helper		Helper
+	 * @param	string				$perm		'read', 'send' or 'write'
 	 * @return	bool
 	 */
-	private function isQuote($object)
+	private function hasRight($helper, $perm)
 	{
-		return !empty($object) && is_object($object) && $object instanceof Propal && $object->id > 0;
+		global $user;
+		return (bool) $user->hasRight('quoteautofollowups', $helper->getRightsKey(), $perm);
 	}
 
 	/**
 	 * Handle the confirmed "Follow up by email" action, and enforce the module 'write' permission on the
-	 * "Do not follow up" / "Sent to customer on" extrafields.
+	 * editable follow-up extrafields ("Do not follow up", "Sent to customer on").
 	 *
-	 * comm/propal/card.php fires this hook before processing $action itself: a negative return shows
-	 * $this->errors and skips the core actions.
+	 * The quote and invoice cards fire this hook before processing $action themselves: a negative return
+	 * shows $this->errors and skips the core actions.
 	 *
-	 * Editing an extrafield from the card only requires the proposal "creer" right (see
+	 * Editing an extrafield from the card only requires the object "creer" right (see
 	 * core/tpl/extrafields_view.tpl.php), and the extrafield 'perms' property only controls visibility,
 	 * so the module permission is checked here instead.
 	 *
 	 * @param	array{socid?:int}	$parameters		Hook metadatas
-	 * @param	Propal				&$object		The quote being displayed
+	 * @param	CommonObject		&$object		The quote or invoice being displayed
 	 * @param	string				&$action		Current action (if set)
 	 * @param	HookManager			$hookmanager	Hook manager
 	 * @return	int									< 0 on error, 0 on success
@@ -108,12 +125,13 @@ class ActionsQuoteAutoFollowups
 	{
 		global $user, $langs;
 
-		if (!$this->isQuote($object)) {
+		$helper = $this->getHelper($object);
+		if (!$helper) {
 			return 0;
 		}
 
-		if (in_array($action, array('edit_extras', 'update_extras')) && in_array(GETPOST('attribute', 'aZ09'), self::EDITABLE_FIELDS)
-			&& !$user->hasRight('quoteautofollowups', 'followup', 'write')) {
+		if (in_array($action, array('edit_extras', 'update_extras')) && in_array(GETPOST('attribute', 'aZ09'), $helper->getEditableFields())
+			&& !$this->hasRight($helper, 'write')) {
 			$langs->load("errors");
 			$action = '';
 			$this->errors[] = $langs->trans('NotEnoughPermissions');
@@ -124,13 +142,12 @@ class ActionsQuoteAutoFollowups
 			return 0;
 		}
 
-		if (!$user->hasRight('quoteautofollowups', 'followup', 'send') || (int) $object->status != Propal::STATUS_VALIDATED) {
+		if (!$this->hasRight($helper, 'send') || !$helper->canSendManually($object)) {
 			return 0;
 		}
 
 		$langs->load("quoteautofollowups@quoteautofollowups");
 
-		$helper = new QuoteAutoFollowups($this->db);
 		if ($helper->sendFollowup($object, $user, 1) > 0) {
 			setEventMessages($langs->trans('QAFFollowupSent'), null);
 		} else {
@@ -144,35 +161,36 @@ class ActionsQuoteAutoFollowups
 	/**
 	 * Build the confirmation dialog of the "Follow up by email" button.
 	 *
-	 * comm/propal/card.php appends $hookmanager->resPrint to its own $formconfirm when this returns 0.
+	 * The quote and invoice cards append $hookmanager->resPrint to their own $formconfirm when this
+	 * returns 0.
 	 *
 	 * @param	array{formConfirm?:string,lineid?:int}	$parameters		Hook metadatas
-	 * @param	Propal									&$object		The quote being displayed
+	 * @param	CommonObject							&$object		The quote or invoice being displayed
 	 * @param	string									&$action		Current action (if set)
 	 * @param	HookManager								$hookmanager	Hook manager
 	 * @return	int										< 0 on error, 0 on success (append)
 	 */
 	public function formConfirm($parameters, &$object, &$action, $hookmanager)
 	{
-		global $user, $langs, $form;
+		global $langs, $form;
 
-		if ($action != 'qafsendfollowup' || !$this->isQuote($object)) {
+		if ($action != 'qafsendfollowup') {
 			return 0;
 		}
-		if (!$user->hasRight('quoteautofollowups', 'followup', 'send')) {
+		$helper = $this->getHelper($object);
+		if (!$helper || !$this->hasRight($helper, 'send')) {
 			return 0;
 		}
 
 		$langs->load("quoteautofollowups@quoteautofollowups");
 
-		$helper = new QuoteAutoFollowups($this->db);
 		$recipients = $helper->getRecipients($object);
 		$state = $helper->getState($object);
 
 		$this->resprints = $form->formconfirm(
 			$_SERVER["PHP_SELF"].'?id='.$object->id,
 			$langs->trans('QAFConfirmSendFollowupTitle'),
-			$langs->trans('QAFConfirmSendFollowup', $state['count'] + 1, dol_escape_htmltag(implode(', ', $recipients['emails']))),
+			$langs->trans($helper->langKey('ConfirmSendFollowup'), $state['count'] + 1, dol_escape_htmltag(implode(', ', $recipients['emails']))),
 			'confirm_qafsendfollowup',
 			array(),
 			'yes',
@@ -183,91 +201,36 @@ class ActionsQuoteAutoFollowups
 	}
 
 	/**
-	 * Add the "Follow up by email" button on validated quotes.
+	 * Add the "Follow up by email" button on validated quotes and unpaid invoices.
 	 *
-	 * comm/propal/card.php keeps printing its own buttons after this hook (append semantics), so this
-	 * prints directly and returns 0.
+	 * The quote and invoice cards keep printing their own buttons after this hook (append semantics), so
+	 * this prints directly and returns 0.
 	 *
 	 * @param	array{}			$parameters		Hook metadatas (empty for this hook)
-	 * @param	Propal			&$object		The quote being displayed
+	 * @param	CommonObject	&$object		The quote or invoice being displayed
 	 * @param	string			&$action		Current action (if set)
 	 * @param	HookManager		$hookmanager	Hook manager
 	 * @return	int								< 0 on error, 0 on success (append)
 	 */
 	public function addMoreActionsButtons($parameters, &$object, &$action, $hookmanager)
 	{
-		global $user, $langs;
+		global $langs;
 
-		if (!$this->isQuote($object) || (int) $object->status != Propal::STATUS_VALIDATED) {
-			return 0;
-		}
-		if (!$user->hasRight('quoteautofollowups', 'followup', 'send')) {
+		$helper = $this->getHelper($object);
+		if (!$helper || !$helper->canSendManually($object) || !$this->hasRight($helper, 'send')) {
 			return 0;
 		}
 
 		$langs->load("quoteautofollowups@quoteautofollowups");
 
-		$helper = new QuoteAutoFollowups($this->db);
 		$recipients = $helper->getRecipients($object);
 
 		if (empty($recipients['emails'])) {
-			$tooltip = $langs->trans(empty($recipients['nbcontacts']) ? 'QAFErrorNoFollowupContact' : 'QAFErrorNoValidEmail');
+			$tooltip = $langs->trans($helper->langKey(empty($recipients['nbcontacts']) ? 'ErrorNoFollowupContact' : 'ErrorNoValidEmail'));
 			print '<a class="butActionRefused classfortooltip" href="#" title="'.dol_escape_htmltag($tooltip).'">'.$langs->trans('QAFSendFollowupButton').'</a>';
 		} else {
 			print '<a class="butAction" href="'.$_SERVER["PHP_SELF"].'?id='.$object->id.'&action=qafsendfollowup&token='.newToken().'">'.$langs->trans('QAFSendFollowupButton').'</a>';
 		}
-
-		return 0;
-	}
-
-	/**
-	 * Show the "Next follow-up" line on the quote card, next to the follow-up extrafields: due date of the
-	 * next automatic follow-up, or why the quote is no longer followed up.
-	 *
-	 * core/tpl/extrafields_view.tpl.php prints $hookmanager->resPrint just before the extrafields rows,
-	 * inside the card table.
-	 *
-	 * @param	array<string,mixed>	$parameters		Hook metadatas
-	 * @param	Propal				&$object		The quote being displayed
-	 * @param	string				&$action		Current action (if set)
-	 * @param	HookManager			$hookmanager	Hook manager
-	 * @return	int									< 0 on error, 0 on success (append)
-	 */
-	public function formObjectOptions($parameters, &$object, &$action, $hookmanager)
-	{
-		global $user, $langs;
-
-		if (!$this->isQuote($object) || $action == 'create') {
-			return 0;
-		}
-		if (!$user->hasRight('quoteautofollowups', 'followup', 'read')) {
-			return 0;
-		}
-		if ((int) $object->status == Propal::STATUS_DRAFT) {
-			return 0;
-		}
-
-		$langs->load("quoteautofollowups@quoteautofollowups");
-
-		$helper = new QuoteAutoFollowups($this->db);
-		$reason = '';
-		if (!$helper->canBeFollowedUp($object, $reason)) {
-			$value = '<span class="opacitymedium">'.$langs->trans($reason).'</span>';
-		} else {
-			$due = $helper->getNextFollowupDate($object);
-			if (empty($due)) {
-				$value = '<span class="opacitymedium">'.$langs->trans('Unknown').'</span>';
-			} elseif ($due <= dol_now()) {
-				$value = $langs->trans('QAFNextFollowupOverdue', dol_print_date($due, 'day'));
-			} else {
-				$value = dol_print_date($due, 'day');
-			}
-			if (!$helper->isAutoEnabled()) {
-				$value .= ' <span class="opacitymedium">('.$langs->trans('QAFStopAutoDisabled').')</span>';
-			}
-		}
-
-		$this->resprints = '<tr><td class="titlefield">'.$langs->trans('QAFNextFollowup').'</td><td class="valuefield">'.$value.'</td></tr>';
 
 		return 0;
 	}

@@ -62,9 +62,9 @@ class modQuoteAutoFollowups extends DolibarrModules
 
 		// DESCRIPTION_FLAG
 		// Module description, used if translation string 'ModuleQuoteAutoFollowupsDesc' not found (quoteautofollowups is name of module).
-		$this->description = "Automatic follow-ups for commercial proposals";
+		$this->description = "Automatic follow-ups for commercial proposals and unpaid customer invoices";
 		// Used only if file README.md and README-LL.md not found.
-		$this->descriptionlong = "Automatic follow-ups for commercial proposals";
+		$this->descriptionlong = "Automatic follow-ups for commercial proposals and unpaid customer invoices";
 
 		// Author
 		$this->editor_name = 'M34D - William Mead';
@@ -72,7 +72,7 @@ class modQuoteAutoFollowups extends DolibarrModules
 		$this->editor_squarred_logo = 'logoSquareM34D.png@quoteautofollowups';					// Must be image filename into the module/img directory followed with @modulename. Example: 'myimage.png@quoteautofollowups'
 
 		// Possible values for version are: 'development', 'experimental', 'dolibarr', 'dolibarr_deprecated', 'experimental_deprecated' or a version string like 'x.y.z'
-		$this->version = '1.0.0';
+		$this->version = '1.1.0';
 		// Url to the file with your last numberversion of this module
 		$this->url_last_version = 'https://github.com/m34dev/dolibarr-module-quote-auto-followups/raw/refs/heads/main/versionmodule.txt';
 
@@ -114,6 +114,7 @@ class modQuoteAutoFollowups extends DolibarrModules
 			'hooks' => array(
 				'data' => array(
 					'propalcard',
+					'invoicecard',
 				),
 				'entity' => '0',
 			),
@@ -172,6 +173,15 @@ class modQuoteAutoFollowups extends DolibarrModules
 			6 => array('QUOTEAUTOFOLLOWUPS_HOUR_END', 'chaine', '18', 'Sending window end hour', 0),
 			7 => array('QUOTEAUTOFOLLOWUPS_WORKDAYS_ONLY', 'chaine', '1', 'Send follow-ups on working days only', 0),
 			8 => array('QUOTEAUTOFOLLOWUPS_BCC_MODE', 'chaine', 'none', 'Blind carbon copy of follow-up emails', 0),
+			9 => array('QUOTEAUTOFOLLOWUPS_INVOICE_ENABLED', 'chaine', '0', 'Enable automatic invoice follow-ups', 0),
+			10 => array('QUOTEAUTOFOLLOWUPS_INVOICE_MAX', 'chaine', '3', 'Maximum number of follow-ups per invoice', 0),
+			11 => array('QUOTEAUTOFOLLOWUPS_INVOICE_DELAYS', 'chaine', '3,10,20', 'Delays in days between invoice follow-ups', 0),
+			12 => array('QUOTEAUTOFOLLOWUPS_INVOICE_BATCH_SIZE', 'chaine', '10', 'Maximum number of invoice follow-ups sent per scheduled job run', 0),
+			13 => array('QUOTEAUTOFOLLOWUPS_INVOICE_SENDER', 'chaine', 'company', 'Sender of invoice follow-up emails', 0),
+			14 => array('QUOTEAUTOFOLLOWUPS_INVOICE_HOUR_START', 'chaine', '9', 'Invoice follow-ups sending window start hour', 0),
+			15 => array('QUOTEAUTOFOLLOWUPS_INVOICE_HOUR_END', 'chaine', '18', 'Invoice follow-ups sending window end hour', 0),
+			16 => array('QUOTEAUTOFOLLOWUPS_INVOICE_WORKDAYS_ONLY', 'chaine', '1', 'Send invoice follow-ups on working days only', 0),
+			17 => array('QUOTEAUTOFOLLOWUPS_INVOICE_BCC_MODE', 'chaine', 'none', 'Blind carbon copy of invoice follow-up emails', 0),
 		);
 
 		if (!isModEnabled("quoteautofollowups")) {
@@ -214,6 +224,21 @@ class modQuoteAutoFollowups extends DolibarrModules
 				'test' => 'isModEnabled("quoteautofollowups")',
 				'priority' => 50,
 			),
+			1 => array(
+				// Plain text: the scheduled jobs list does not load module language files
+				'label' => 'Invoice Auto Followups',
+				'jobtype' => 'method',
+				'class' => '/quoteautofollowups/class/invoiceautofollowups.class.php',
+				'objectname' => 'InvoiceAutoFollowups',
+				'method' => 'runScheduledFollowups',
+				'parameters' => '',
+				'comment' => 'Sends the follow-up emails of unpaid overdue customer invoices that are due (see Quote Auto Followups module setup)',
+				'frequency' => 1,
+				'unitfrequency' => 3600,
+				'status' => 1,
+				'test' => 'isModEnabled("quoteautofollowups") && isModEnabled("invoice")',
+				'priority' => 50,
+			),
 		);
 		/* END MODULEBUILDER CRON */
 
@@ -237,6 +262,22 @@ class modQuoteAutoFollowups extends DolibarrModules
 		$this->rights[$r][1] = 'Change follow-up settings of a quote (do not follow up, date sent to customer)'; // Permission label
 		$this->rights[$r][4] = 'followup';
 		$this->rights[$r][5] = 'write'; // In php code, permission will be checked by test if ($user->hasRight('quoteautofollowups', 'followup', 'write'))
+		$r++;
+		$o = 2;
+		$this->rights[$r][0] = $this->numero . sprintf("%02d", ($o * 10) + 1); // Permission id (must not be already used)
+		$this->rights[$r][1] = 'See follow-up information on invoices'; // Permission label
+		$this->rights[$r][4] = 'invoicefollowup';
+		$this->rights[$r][5] = 'read'; // In php code, permission will be checked by test if ($user->hasRight('quoteautofollowups', 'invoicefollowup', 'read'))
+		$r++;
+		$this->rights[$r][0] = $this->numero . sprintf("%02d", ($o * 10) + 2); // Permission id (must not be already used)
+		$this->rights[$r][1] = 'Send an invoice follow-up email manually'; // Permission label
+		$this->rights[$r][4] = 'invoicefollowup';
+		$this->rights[$r][5] = 'send'; // In php code, permission will be checked by test if ($user->hasRight('quoteautofollowups', 'invoicefollowup', 'send'))
+		$r++;
+		$this->rights[$r][0] = $this->numero . sprintf("%02d", ($o * 10) + 3); // Permission id (must not be already used)
+		$this->rights[$r][1] = 'Change follow-up settings of an invoice (do not follow up)'; // Permission label
+		$this->rights[$r][4] = 'invoicefollowup';
+		$this->rights[$r][5] = 'write'; // In php code, permission will be checked by test if ($user->hasRight('quoteautofollowups', 'invoicefollowup', 'write'))
 		$r++;
 		/* END MODULEBUILDER PERMISSIONS */
 
@@ -273,8 +314,23 @@ class modQuoteAutoFollowups extends DolibarrModules
 		$extrafields->addExtraField('qaf_count', 'QAFCount', 'int', 1003, '10', 'propal', 0, 0, '0', '', 0, $readperm, '5', '', '', '', $langfile, $enabled);
 		$extrafields->addExtraField('qaf_lastdate', 'QAFLastDate', 'datetime', 1004, '', 'propal', 0, 0, '', '', 0, $readperm, '-5', '', '', '', $langfile, $enabled);
 		$extrafields->addExtraField('qaf_lasterror', 'QAFLastError', 'varchar', 1005, '255', 'propal', 0, 0, '', '', 0, $readperm, '5', '', '', '', $langfile, $enabled);
+		$extrafields->addExtraField('qaf_nextdate', 'QAFNextFollowup', 'date', 1006, '', 'propal', 0, 0, '', '', 0, $readperm, '5', 'QAFNextFollowupHelp', '', '', $langfile, $enabled);
 
-		$result = $this->initEmailTemplate();
+		// Invoice follow-ups. The fields are created even if the Invoices module is off, and only shown
+		// when it is on.
+		$invreadperm = '$user->hasRight("quoteautofollowups", "invoicefollowup", "read")';
+		$invenabled = 'isModEnabled("quoteautofollowups") && isModEnabled("invoice")';
+		$extrafields->addExtraField('qaf_donotfollowup', 'QAFDoNotFollowup', 'boolean', 1001, '', 'facture', 0, 0, '', '', 1, $invreadperm, '4', 'QAFInvDoNotFollowupHelp', '', '', $langfile, $invenabled);
+		$extrafields->addExtraField('qaf_count', 'QAFCount', 'int', 1003, '10', 'facture', 0, 0, '0', '', 0, $invreadperm, '5', '', '', '', $langfile, $invenabled);
+		$extrafields->addExtraField('qaf_lastdate', 'QAFLastDate', 'datetime', 1004, '', 'facture', 0, 0, '', '', 0, $invreadperm, '-5', '', '', '', $langfile, $invenabled);
+		$extrafields->addExtraField('qaf_lasterror', 'QAFLastError', 'varchar', 1005, '255', 'facture', 0, 0, '', '', 0, $invreadperm, '5', '', '', '', $langfile, $invenabled);
+		$extrafields->addExtraField('qaf_nextdate', 'QAFNextFollowup', 'date', 1006, '', 'facture', 0, 0, '', '', 0, $invreadperm, '5', 'QAFInvNextFollowupHelp', '', '', $langfile, $invenabled);
+
+		$result = $this->initEmailTemplate('propal_send', 'QUOTEAUTOFOLLOWUPS_EMAIL_TEMPLATE', 'QAFDefaultTemplate');
+		if ($result < 0) {
+			return $result;
+		}
+		$result = $this->initEmailTemplate('facture_send', 'QUOTEAUTOFOLLOWUPS_INVOICE_EMAIL_TEMPLATE', 'QAFInvDefaultTemplate');
 		if ($result < 0) {
 			return $result;
 		}
@@ -288,20 +344,23 @@ class modQuoteAutoFollowups extends DolibarrModules
 	}
 
 	/**
-	 * Create the default follow-up email template (Setup > Emails > Email templates, type "Commercial
-	 * proposals") on first activation, and select it in the module setup if none is selected yet.
+	 * Create a default follow-up email template (Setup > Emails > Email templates) on first activation,
+	 * and select it in the module setup if none is selected yet.
 	 *
 	 * The template is written in the language of the admin activating the module, with lang = '' so it
 	 * is used for every customer language; other language variants can be added from the native editor.
 	 *
-	 * @return int<-1,1>	1 if OK, -1 if KO
+	 * @param	string		$type		Template type ('propal_send', 'facture_send')
+	 * @param	string		$constname	Setup constant holding the selected template
+	 * @param	string		$langprefix	Prefix of the translation keys of its label, topic and content
+	 * @return	int<-1,1>				1 if OK, -1 if KO
 	 */
-	private function initEmailTemplate()
+	private function initEmailTemplate($type, $constname, $langprefix)
 	{
 		global $conf, $langs;
 
 		$sql = "SELECT rowid FROM ".$this->db->prefix()."c_email_templates";
-		$sql .= " WHERE module = 'quoteautofollowups' AND type_template = 'propal_send'";
+		$sql .= " WHERE module = 'quoteautofollowups' AND type_template = '".$this->db->escape($type)."'";
 		$sql .= " AND entity = ".((int) $conf->entity);
 		$sql .= " ORDER BY rowid ASC";
 		$resql = $this->db->query($sql);
@@ -316,10 +375,10 @@ class modQuoteAutoFollowups extends DolibarrModules
 		if (!$templateid) {
 			$sql = "INSERT INTO ".$this->db->prefix()."c_email_templates";
 			$sql .= " (entity, module, type_template, lang, private, fk_user, datec, label, position, enabled, active, topic, content, content_lines, joinfiles)";
-			$sql .= " VALUES (".((int) $conf->entity).", 'quoteautofollowups', 'propal_send', '', 0, null, '".$this->db->idate(dol_now())."'";
-			$sql .= ", '".$this->db->escape($langs->transnoentitiesnoconv('QAFDefaultTemplateLabel'))."', 100, '".$this->db->escape('isModEnabled("quoteautofollowups")')."', 1";
-			$sql .= ", '".$this->db->escape($langs->transnoentitiesnoconv('QAFDefaultTemplateTopic'))."'";
-			$sql .= ", '".$this->db->escape($langs->transnoentitiesnoconv('QAFDefaultTemplateContent'))."'";
+			$sql .= " VALUES (".((int) $conf->entity).", 'quoteautofollowups', '".$this->db->escape($type)."', '', 0, null, '".$this->db->idate(dol_now())."'";
+			$sql .= ", '".$this->db->escape($langs->transnoentitiesnoconv($langprefix.'Label'))."', 100, '".$this->db->escape('isModEnabled("quoteautofollowups")')."', 1";
+			$sql .= ", '".$this->db->escape($langs->transnoentitiesnoconv($langprefix.'Topic'))."'";
+			$sql .= ", '".$this->db->escape($langs->transnoentitiesnoconv($langprefix.'Content'))."'";
 			$sql .= ", null, 1)";
 			if (!$this->db->query($sql)) {
 				$this->error = $this->db->lasterror();
@@ -328,8 +387,8 @@ class modQuoteAutoFollowups extends DolibarrModules
 			$templateid = (int) $this->db->last_insert_id($this->db->prefix()."c_email_templates");
 		}
 
-		if (!getDolGlobalInt('QUOTEAUTOFOLLOWUPS_EMAIL_TEMPLATE') && $templateid > 0) {
-			dolibarr_set_const($this->db, 'QUOTEAUTOFOLLOWUPS_EMAIL_TEMPLATE', $templateid, 'chaine', 0, '', $conf->entity);
+		if (!getDolGlobalInt($constname) && $templateid > 0) {
+			dolibarr_set_const($this->db, $constname, $templateid, 'chaine', 0, '', $conf->entity);
 		}
 
 		return 1;

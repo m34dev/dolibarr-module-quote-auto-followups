@@ -1,8 +1,10 @@
-# Quote Auto Followups for [Dolibarr ERP & CRM](https://www.dolibarr.org)
+# Auto Followups (quotes & invoices) for [Dolibarr ERP & CRM](https://www.dolibarr.org)
 
 ## Features
 
-Automatic follow-ups for commercial proposals (quotes) in Dolibarr.
+Automatic follow-ups for commercial proposals (quotes) and unpaid customer invoices in Dolibarr. Quotes and invoices have separate settings, on the "Quotes" and "Invoices" tabs of the module setup.
+
+### Quotes
 
 - A scheduled job sends a follow-up email, with the quote PDF attached, to the contacts having the "Customer contact follow-up" role on each validated quote whose follow-up is due.
 - Follow-ups stop when the quote is signed, refused or billed, when its validity date has passed, when the maximum number of follow-ups is reached, or when "Do not follow up" is checked on the quote.
@@ -12,12 +14,23 @@ Automatic follow-ups for commercial proposals (quotes) in Dolibarr.
 - A "Follow up by email" button on the quote card sends a follow-up manually.
 - The email uses a native Dolibarr email template of type "Commercial proposals" (a default one is created on activation), with the standard substitution variables.
 - Emails in several languages: create one template per language with the same label and set its Language field. When multi-language support is enabled (`MAIN_MULTILANGS`), the variant used is the one matching the default language of the first follow-up contact, else of the third party, else the language of the contact's or third party's country (falling back to the main language, e.g. `es_ES` for `es_MX`, then to the variant without language). The attached PDF is generated in the same language.
+- A "Next follow-up" field shows the date of the next automatic follow-up on the quote card and as a column of the quote list (empty when the quote is no longer followed up). It is updated every hour by the scheduled job, when the quote changes and when the setup is saved.
 - Dedicated permissions: see follow-up information, send follow-ups manually, change follow-up settings of a quote.
+
+### Invoices
+
+- A second scheduled job sends a payment reminder, with the invoice PDF attached, to the contacts having the "Customer invoice contact" role on each unpaid overdue invoice whose follow-up is due.
+- Only standard and down payment invoices, validated, without any partial payment (payment, credit note or down payment used) are followed up. Follow-ups stop when the invoice is paid, partially paid or abandoned, when the maximum number of follow-ups is reached, or when "Do not follow up" is checked on the invoice.
+- Delays are a list of days (e.g. `3,10,20`): the 1st follow-up is due that many days after the due date of the invoice, the next ones after the previous follow-up.
+- A start date (set to the activation day) excludes invoices due before it, so the existing overdue invoices are not all followed up at once.
+- Same features as quotes otherwise: sending hours and batch size, sender, BCC, native email template of type "Invoices" (a default one is created on activation) with language variants, agenda events, "Last follow-up error" and "Next follow-up" fields, "Follow up by email" button, dedicated permissions.
+- Useful substitution variables: `__AMOUNT_FORMATTED__`, `__AMOUNT_REMAIN_FORMATTED__`, `__DATE_DUE_YMD__`, `__QAF_DAYS_OVERDUE__`, `__ONLINE_PAYMENT_URL__`.
 
 ### Prerequisites
 
 - Dolibarr 21 to 24
 - Modules Commercial proposals, Agenda and Scheduled jobs enabled, with scheduled jobs actually running (cron)
+- Module Invoices enabled, for invoice follow-ups
 - A valid sender email address configured in Dolibarr
 
 ## Module installation
@@ -74,6 +87,10 @@ git clone git@github.com:gitlogin/quoteautofollowups.git quoteautofollowups
 ```
 
 -->
+
+### Upgrading
+
+After updating the module, disable and re-enable it (Setup > Modules) so that new extrafields, scheduled jobs, permissions and email templates are created. Settings and data are kept.
 
 ### Final steps
 

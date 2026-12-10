@@ -1,9 +1,9 @@
 # Translation file
 
 # Module label 'ModuleQuoteAutoFollowupsName'
-ModuleQuoteAutoFollowupsName = Quote Auto Followups
+ModuleQuoteAutoFollowupsName = Auto Followups (quotes & invoices)
 # Module description 'ModuleQuoteAutoFollowupsDesc'
-ModuleQuoteAutoFollowupsDesc = Automatic follow-ups for commercial proposals
+ModuleQuoteAutoFollowupsDesc = Automatic follow-ups for commercial proposals and unpaid customer invoices
 
 #
 # Permissions
@@ -11,13 +11,18 @@ ModuleQuoteAutoFollowupsDesc = Automatic follow-ups for commercial proposals
 Permission34000911 = See follow-up information on quotes
 Permission34000912 = Send a follow-up email manually
 Permission34000913 = Change follow-up settings of a quote (do not follow up, date sent to customer)
+Permission34000921 = See follow-up information on invoices
+Permission34000922 = Send an invoice follow-up email manually
+Permission34000923 = Change follow-up settings of an invoice (do not follow up)
 
 #
 # Admin page
 #
-QuoteAutoFollowupsSetup = Quote Auto Followups
-QuoteAutoFollowupsSetupPage = Automatically follows up validated quotes by email, with the PDF attached, to the quote's "Customer contact follow-up" contact. Requires the Scheduled jobs module and a valid sender email address.
-QAFSetupSectionSending = Automatic follow-ups
+QuoteAutoFollowupsSetup = Auto Followups (quotes & invoices)
+QAFTabQuotes = Quotes
+QAFTabInvoices = Invoices
+QAFSetupPage = Automatically follows up validated quotes by email, with the PDF attached, to the quote's "Customer contact follow-up" contact. Requires the Scheduled jobs module and a valid sender email address.
+QAFSetupSectionSending = Automatic follow-ups of quotes
 QAFSetupSectionSchedule = Sending schedule
 QAFSetupSectionEmail = Follow-up email
 QUOTEAUTOFOLLOWUPS_ENABLED = Enable automatic sending of follow-ups
@@ -54,7 +59,7 @@ QAFErrorInvalidDelays = Follow-up delays must be a comma separated list of numbe
 QAFErrorBccEmailRequired = Enter the blind carbon copy address, or choose another blind carbon copy mode.
 QAFStartDateInitialized = Automatic follow-ups will only apply to quotes validated from %s. You can change this date.
 QAFWarningMailsDisabled = Sending emails is disabled in Dolibarr (MAIN_DISABLE_ALL_MAILS): no follow-up will actually be sent.
-QAFWarningMailsForcedTo = All emails are redirected to %s (MAIN_MAIL_FORCE_SENDTO): follow-ups are not sent to the quote contacts and the blind carbon copy is dropped.
+QAFWarningMailsForcedTo = All emails are redirected to %s (MAIN_MAIL_FORCE_SENDTO): follow-ups are not sent to the contacts and the blind carbon copy is dropped.
 QAFWarningCronDisabled = The "Quote Auto Followups" scheduled job is not active: automatic follow-ups will not be sent.
 QAFWarningNoCompanyEmail = No valid email address is set for the company.
 QAFWarningNoRobotEmail = No valid default sender email address is configured.
@@ -91,6 +96,9 @@ QAFSentDateHelp = Starting point of follow-ups. Filled automatically when the qu
 QAFCount = Nb follow-ups
 QAFLastDate = Last follow-up
 QAFLastError = Last follow-up error
+QAFNextFollowup = Next follow-up
+QAFNextFollowupHelp = Date of the next automatic follow-up, updated every hour by the scheduled job. Empty when the quote is not followed up automatically (closed, expired, "Do not follow up" checked, maximum reached, before the start date or automatic follow-ups disabled).
+QAFErrorRefreshNextDates = The next follow-up dates could not be updated: %s
 
 #
 # Quote card
@@ -100,15 +108,12 @@ QAFConfirmSendFollowupTitle = Follow up by email
 QAFConfirmSendFollowup = Send follow-up no. %s of this quote, with the PDF attached, to: %s?
 QAFFollowupSent = Follow-up sent.
 QAFFollowupFailed = The follow-up could not be sent: %s
-QAFNextFollowup = Next follow-up
-QAFNextFollowupOverdue = At the next run (due on %s)
 QAFStopClosed = None: quote signed, refused or billed
 QAFStopNotValidated = None: quote not validated
 QAFStopExpired = None: validity date passed
 QAFStopDoNotFollowup = None: "Do not follow up" is checked
 QAFStopMaxReached = None: maximum number of follow-ups reached
 QAFStopBeforeStartDate = None: quote validated before the start date of automatic follow-ups
-QAFStopAutoDisabled = automatic follow-ups disabled
 
 #
 # Errors of a follow-up
@@ -135,3 +140,77 @@ QAFCronAutoDisabled = Automatic follow-ups disabled in the module setup.
 QAFCronOutsideWindow = Outside the configured sending window: no follow-up sent.
 QAFCronSummary = Follow-ups sent: %s, failed: %s, skipped: %s, left to process: %s
 QAFSent = follow-up sent
+
+#
+# Invoice follow-ups: setup
+#
+QAFInvSetupPage = Automatically follows up unpaid overdue customer invoices (standard and down payment invoices, without any partial payment) by email, with the PDF attached, to the invoice's "Customer invoice contact" contact. Requires the Scheduled jobs module and a valid sender email address.
+QAFInvSetupSectionSending = Automatic follow-ups of invoices
+QUOTEAUTOFOLLOWUPS_INVOICE_ENABLED = Enable automatic sending of invoice follow-ups
+QUOTEAUTOFOLLOWUPS_INVOICE_ENABLEDTooltip = If disabled, the scheduled job sends no invoice follow-up. The "Follow up by email" button of invoices remains available.
+QUOTEAUTOFOLLOWUPS_INVOICE_MAX = Maximum number of automatic follow-ups per invoice
+QUOTEAUTOFOLLOWUPS_INVOICE_MAXTooltip = Beyond this, the invoice is no longer followed up automatically. Manual follow-ups are counted.
+QUOTEAUTOFOLLOWUPS_INVOICE_DELAYS = Follow-up delays (in days)
+QUOTEAUTOFOLLOWUPS_INVOICE_DELAYSTooltip = Comma separated list of delays. Example "3,10,20": 1st follow-up 3 days after the due date of the invoice, 2nd follow-up 10 days after the 1st, 3rd follow-up 20 days after the 2nd. The last delay is reused if the maximum number of follow-ups is higher.
+QUOTEAUTOFOLLOWUPS_INVOICE_START_DATE = Only follow up invoices due from
+QUOTEAUTOFOLLOWUPS_INVOICE_START_DATETooltip = Invoices whose due date is before this date are not followed up automatically. Set to the current date on activation, so that all invoices already overdue are not followed up at once.
+QUOTEAUTOFOLLOWUPS_INVOICE_BATCH_SIZE = Maximum number of emails sent per run
+QUOTEAUTOFOLLOWUPS_INVOICE_BATCH_SIZETooltip = The scheduled job runs every hour. Pending follow-ups beyond this limit (sent and failed included) are handled by the next runs, most overdue first.
+QUOTEAUTOFOLLOWUPS_INVOICE_HOUR_START = Send from
+QUOTEAUTOFOLLOWUPS_INVOICE_HOUR_STARTTooltip = Server time. Outside the sending window, the scheduled job does nothing.
+QUOTEAUTOFOLLOWUPS_INVOICE_HOUR_END = Send until
+QUOTEAUTOFOLLOWUPS_INVOICE_HOUR_ENDTooltip = Server time (excluded). Outside the sending window, the scheduled job does nothing.
+QUOTEAUTOFOLLOWUPS_INVOICE_WORKDAYS_ONLY = Send from Monday to Friday only
+QUOTEAUTOFOLLOWUPS_INVOICE_SENDER = Sender email address
+QUOTEAUTOFOLLOWUPS_INVOICE_SENDERTooltip = "Sales representative of the invoice" uses the email of the user with the "Representative following-up customer invoice" role on the invoice, or else the default sender email (Setup > Emails).
+QUOTEAUTOFOLLOWUPS_INVOICE_EMAIL_TEMPLATE = Follow-up email template
+QUOTEAUTOFOLLOWUPS_INVOICE_EMAIL_TEMPLATETooltip = Email templates of type "Invoices" (Setup > Emails > Email templates). For several languages, create one template per language with the same label and set its Language: the variant matching the language of the invoice contact, else of the third party, else of their country, is used (requires multi-language support). The invoice PDF is always attached. Only public templates are listed: the scheduled job cannot use a private template.
+QUOTEAUTOFOLLOWUPS_INVOICE_BCC_MODE = Blind carbon copy of follow-ups
+QUOTEAUTOFOLLOWUPS_INVOICE_BCC_EMAIL = Blind carbon copy address
+QUOTEAUTOFOLLOWUPS_INVOICE_BCC_EMAILTooltip = Used when the blind carbon copy is "Fixed address".
+QAFInvSenderSalesRep = Sales representative of the invoice
+QAFInvBccSalesRep = Sales representative of the invoice
+QAFInvStartDateInitialized = Automatic follow-ups will only apply to invoices due from %s. You can change this date.
+QAFInvWarningCronDisabled = The "Invoice Auto Followups" scheduled job is not active: automatic invoice follow-ups will not be sent.
+QAFInvSubstitutionsHelp = Variables usable in the subject and content of the email template, in addition to all standard variables of invoices.
+QAFInvEditEmailTemplates = Edit email templates of invoices
+QAFInvSubstRef = Invoice reference
+QAFInvSubstRefClient = Customer reference of the invoice
+QAFInvSubstContactCivName = Title and name of the invoice contact
+QAFInvSubstAmount = Amount of the invoice (incl. tax)
+QAFInvSubstAmountRemain = Remaining amount to pay
+QAFInvSubstDueDate = Due date of the invoice
+QAFInvSubstDaysOverdue = Number of days overdue
+QAFInvSubstOnlinePaymentUrl = Online payment link of the invoice (if an online payment module is enabled)
+QAFInvSubstSenderSignature = Sender signature (sender profile or sales representative)
+
+#
+# Invoice follow-ups: default email template (created on module activation)
+#
+QAFInvDefaultTemplateLabel = Invoice payment reminder
+QAFInvDefaultTemplateTopic = Payment reminder - Invoice __REF__
+QAFInvDefaultTemplateContent = Hello __CONTACTCIVNAME__,<br><br>Unless we are mistaken, our invoice <b>__REF__</b> of __AMOUNT_FORMATTED__, due on __DATE_DUE_YMD__, has not been paid yet. You will find it attached again.<br><br>If you have already made the payment, please disregard this email. Otherwise, thank you for proceeding with the payment at your earliest convenience.<br><br>Best regards,<br><br>__MYCOMPANY_NAME__<br>__SENDEREMAIL_SIGNATURE__
+
+#
+# Invoice follow-ups: extrafields and card
+#
+QAFInvDoNotFollowupHelp = If checked, this invoice is not followed up automatically.
+QAFInvNextFollowupHelp = Date of the next automatic follow-up, updated every hour by the scheduled job. Empty when the invoice is not followed up automatically (paid, partially paid, abandoned, not a standard or down payment invoice, "Do not follow up" checked, maximum reached, due before the start date or automatic follow-ups disabled).
+QAFInvConfirmSendFollowup = Send follow-up no. %s of this invoice, with the PDF attached, to: %s?
+QAFInvStopType = None: only standard and down payment invoices are followed up
+QAFInvStopClosed = None: invoice paid or abandoned
+QAFInvStopNotValidated = None: invoice not validated
+QAFInvStopNoDueDate = None: invoice without due date
+QAFInvStopPartiallyPaid = None: invoice partially paid
+QAFInvStopBeforeStartDate = None: invoice due before the start date of automatic follow-ups
+
+#
+# Invoice follow-ups: errors and agenda events
+#
+QAFInvErrorNoFollowupContact = No "Customer invoice contact" contact is set on the invoice.
+QAFInvErrorNoValidEmail = No "Customer invoice contact" contact of the invoice has a valid email address.
+QAFInvErrorNoPdf = The invoice PDF cannot be found and could not be generated.
+QAFInvEventSentLabel = Automatic follow-up no. %s of invoice %s sent by email
+QAFInvEventSentManualLabel = Follow-up no. %s of invoice %s sent by email
+QAFInvEventFailedLabel = Automatic follow-up of invoice %s failed
+QAFInvEventFailedManualLabel = Follow-up of invoice %s failed

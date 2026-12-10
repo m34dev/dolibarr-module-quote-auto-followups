@@ -1,9 +1,9 @@
 # Translation file
 
 # Module label 'ModuleQuoteAutoFollowupsName'
-ModuleQuoteAutoFollowupsName = Relance automatique devis
+ModuleQuoteAutoFollowupsName = Relances automatiques (devis et factures)
 # Module description 'ModuleQuoteAutoFollowupsDesc'
-ModuleQuoteAutoFollowupsDesc = Relances automatiques des propositions commerciales
+ModuleQuoteAutoFollowupsDesc = Relances automatiques des propositions commerciales et des factures clients impayées
 
 #
 # Permissions
@@ -11,13 +11,18 @@ ModuleQuoteAutoFollowupsDesc = Relances automatiques des propositions commercial
 Permission34000911 = Voir les informations de relance des devis
 Permission34000912 = Relancer un devis manuellement par email
 Permission34000913 = Modifier les paramètres de relance d'un devis (ne pas relancer, date d'envoi au client)
+Permission34000921 = Voir les informations de relance des factures
+Permission34000922 = Relancer une facture manuellement par email
+Permission34000923 = Modifier les paramètres de relance d'une facture (ne pas relancer)
 
 #
 # Admin page
 #
-QuoteAutoFollowupsSetup = Relance automatique devis
-QuoteAutoFollowupsSetupPage = Relance automatiquement par email, avec le PDF en pièce jointe, les devis validés auprès du contact « Contact client suivi propale » du devis. Nécessite le module Travaux planifiés actif et une adresse email d'émission valide.
-QAFSetupSectionSending = Relances automatiques
+QuoteAutoFollowupsSetup = Relances automatiques (devis et factures)
+QAFTabQuotes = Devis
+QAFTabInvoices = Factures
+QAFSetupPage = Relance automatiquement par email, avec le PDF en pièce jointe, les devis validés auprès du contact « Contact client suivi propale » du devis. Nécessite le module Travaux planifiés actif et une adresse email d'émission valide.
+QAFSetupSectionSending = Relances automatiques des devis
 QAFSetupSectionSchedule = Planification des envois
 QAFSetupSectionEmail = Email de relance
 QUOTEAUTOFOLLOWUPS_ENABLED = Activer l'envoi automatique des relances
@@ -54,7 +59,7 @@ QAFErrorInvalidDelays = Les délais de relance doivent être une liste de nombre
 QAFErrorBccEmailRequired = Renseignez l'adresse de copie cachée, ou choisissez un autre mode de copie cachée.
 QAFStartDateInitialized = Les relances automatiques ne concerneront que les devis validés à partir du %s. Vous pouvez modifier cette date.
 QAFWarningMailsDisabled = L'envoi des emails est désactivé dans Dolibarr (MAIN_DISABLE_ALL_MAILS) : aucune relance ne sera réellement envoyée.
-QAFWarningMailsForcedTo = Tous les emails sont redirigés vers %s (MAIN_MAIL_FORCE_SENDTO) : les relances ne partent pas aux contacts des devis et la copie cachée est supprimée.
+QAFWarningMailsForcedTo = Tous les emails sont redirigés vers %s (MAIN_MAIL_FORCE_SENDTO) : les relances ne partent pas aux contacts et la copie cachée est supprimée.
 QAFWarningCronDisabled = Le travail planifié « Quote Auto Followups » n'est pas actif : les relances automatiques ne seront pas envoyées.
 QAFWarningNoCompanyEmail = Aucune adresse email valide n'est renseignée pour la société.
 QAFWarningNoRobotEmail = Aucune adresse email d'envoi par défaut valide n'est configurée.
@@ -91,6 +96,9 @@ QAFSentDateHelp = Point de départ des relances. Renseigné automatiquement lors
 QAFCount = Nb relances
 QAFLastDate = Dernière relance
 QAFLastError = Dernière erreur de relance
+QAFNextFollowup = Prochaine relance
+QAFNextFollowupHelp = Date de la prochaine relance automatique, mise à jour toutes les heures par le travail planifié. Vide lorsque le devis n'est pas relancé automatiquement (clôturé, expiré, « Ne pas relancer » coché, maximum atteint, antérieur à la date de début ou relances automatiques désactivées).
+QAFErrorRefreshNextDates = Les dates de prochaine relance n'ont pas pu être mises à jour : %s
 
 #
 # Quote card
@@ -100,15 +108,12 @@ QAFConfirmSendFollowupTitle = Relancer par email
 QAFConfirmSendFollowup = Envoyer la relance n°%s de ce devis, avec le PDF en pièce jointe, à : %s ?
 QAFFollowupSent = Relance envoyée.
 QAFFollowupFailed = La relance n'a pas pu être envoyée : %s
-QAFNextFollowup = Prochaine relance
-QAFNextFollowupOverdue = À la prochaine exécution (prévue le %s)
 QAFStopClosed = Aucune : devis signé, refusé ou facturé
 QAFStopNotValidated = Aucune : devis non validé
 QAFStopExpired = Aucune : date de validité dépassée
 QAFStopDoNotFollowup = Aucune : « Ne pas relancer » est coché
 QAFStopMaxReached = Aucune : nombre maximum de relances atteint
 QAFStopBeforeStartDate = Aucune : devis validé avant la date de début des relances automatiques
-QAFStopAutoDisabled = relances automatiques désactivées
 
 #
 # Errors of a follow-up
@@ -135,3 +140,77 @@ QAFCronAutoDisabled = Relances automatiques désactivées dans la configuration 
 QAFCronOutsideWindow = En dehors de la plage d'envoi configurée : aucune relance envoyée.
 QAFCronSummary = Relances envoyées : %s, échecs : %s, ignorées : %s, restant à traiter : %s
 QAFSent = relance envoyée
+
+#
+# Invoice follow-ups: setup
+#
+QAFInvSetupPage = Relance automatiquement par email, avec le PDF en pièce jointe, les factures clients impayées et échues (factures standard et d'acompte, sans aucun paiement partiel) auprès du contact « Contact client facturation » de la facture. Nécessite le module Travaux planifiés actif et une adresse email d'émission valide.
+QAFInvSetupSectionSending = Relances automatiques des factures
+QUOTEAUTOFOLLOWUPS_INVOICE_ENABLED = Activer l'envoi automatique des relances de factures
+QUOTEAUTOFOLLOWUPS_INVOICE_ENABLEDTooltip = Si désactivé, le travail planifié n'envoie aucune relance de facture. Le bouton « Relancer par email » des factures reste disponible.
+QUOTEAUTOFOLLOWUPS_INVOICE_MAX = Nombre maximum de relances automatiques par facture
+QUOTEAUTOFOLLOWUPS_INVOICE_MAXTooltip = Au-delà, la facture n'est plus relancée automatiquement. Les relances manuelles sont comptées.
+QUOTEAUTOFOLLOWUPS_INVOICE_DELAYS = Délais de relance (en jours)
+QUOTEAUTOFOLLOWUPS_INVOICE_DELAYSTooltip = Liste de délais séparés par des virgules. Exemple « 3,10,20 » : 1ère relance 3 jours après la date d'échéance de la facture, 2e relance 10 jours après la 1ère, 3e relance 20 jours après la 2e. Le dernier délai est réutilisé si le nombre maximum de relances est plus grand.
+QUOTEAUTOFOLLOWUPS_INVOICE_START_DATE = Relancer uniquement les factures échues à partir du
+QUOTEAUTOFOLLOWUPS_INVOICE_START_DATETooltip = Les factures dont la date d'échéance est antérieure à cette date ne sont pas relancées automatiquement. Renseignée automatiquement avec la date du jour lors de l'activation, pour ne pas relancer d'un coup toutes les factures déjà en retard.
+QUOTEAUTOFOLLOWUPS_INVOICE_BATCH_SIZE = Nombre maximum d'emails envoyés par exécution
+QUOTEAUTOFOLLOWUPS_INVOICE_BATCH_SIZETooltip = Le travail planifié s'exécute toutes les heures. Les relances en attente au-delà de cette limite (envois et échecs compris) sont traitées aux exécutions suivantes, les plus en retard d'abord.
+QUOTEAUTOFOLLOWUPS_INVOICE_HOUR_START = Envoyer à partir de
+QUOTEAUTOFOLLOWUPS_INVOICE_HOUR_STARTTooltip = Heure du serveur. En dehors de la plage d'envoi, le travail planifié ne fait rien.
+QUOTEAUTOFOLLOWUPS_INVOICE_HOUR_END = Envoyer jusqu'à
+QUOTEAUTOFOLLOWUPS_INVOICE_HOUR_ENDTooltip = Heure du serveur (exclue). En dehors de la plage d'envoi, le travail planifié ne fait rien.
+QUOTEAUTOFOLLOWUPS_INVOICE_WORKDAYS_ONLY = Envoyer uniquement du lundi au vendredi
+QUOTEAUTOFOLLOWUPS_INVOICE_SENDER = Adresse email d'émission
+QUOTEAUTOFOLLOWUPS_INVOICE_SENDERTooltip = « Commercial suivi de la facture » utilise l'email du commercial ayant le rôle « Responsable suivi facture client » sur la facture, ou à défaut l'email d'envoi par défaut (Configuration > Emails).
+QUOTEAUTOFOLLOWUPS_INVOICE_EMAIL_TEMPLATE = Modèle d'email de relance
+QUOTEAUTOFOLLOWUPS_INVOICE_EMAIL_TEMPLATETooltip = Modèles d'email de type « Factures » (Configuration > Emails > Modèles d'emails). Pour plusieurs langues, créez un modèle par langue avec le même libellé et renseignez sa Langue : la variante correspondant à la langue du contact de facturation, sinon du tiers, sinon de leur pays, est utilisée (nécessite le support multilingue). Le PDF de la facture est toujours joint. Seuls les modèles publics sont proposés : la tâche planifiée ne peut pas utiliser un modèle privé.
+QUOTEAUTOFOLLOWUPS_INVOICE_BCC_MODE = Copie cachée des relances
+QUOTEAUTOFOLLOWUPS_INVOICE_BCC_EMAIL = Adresse de copie cachée
+QUOTEAUTOFOLLOWUPS_INVOICE_BCC_EMAILTooltip = Utilisée lorsque la copie cachée est « Adresse fixe ».
+QAFInvSenderSalesRep = Commercial suivi de la facture
+QAFInvBccSalesRep = Commercial suivi de la facture
+QAFInvStartDateInitialized = Les relances automatiques ne concerneront que les factures échues à partir du %s. Vous pouvez modifier cette date.
+QAFInvWarningCronDisabled = Le travail planifié « Invoice Auto Followups » n'est pas actif : les relances automatiques de factures ne seront pas envoyées.
+QAFInvSubstitutionsHelp = Variables utilisables dans le sujet et le contenu du modèle d'email, en plus de toutes les variables standard des factures.
+QAFInvEditEmailTemplates = Modifier les modèles d'emails des factures
+QAFInvSubstRef = Référence de la facture
+QAFInvSubstRefClient = Référence client de la facture
+QAFInvSubstContactCivName = Civilité et nom du contact de facturation
+QAFInvSubstAmount = Montant de la facture (TTC)
+QAFInvSubstAmountRemain = Reste à payer
+QAFInvSubstDueDate = Date d'échéance de la facture
+QAFInvSubstDaysOverdue = Nombre de jours de retard
+QAFInvSubstOnlinePaymentUrl = Lien de paiement en ligne de la facture (si un module de paiement en ligne est actif)
+QAFInvSubstSenderSignature = Signature de l'expéditeur (profil d'expéditeur ou commercial)
+
+#
+# Invoice follow-ups: default email template (created on module activation)
+#
+QAFInvDefaultTemplateLabel = Relance facture impayée
+QAFInvDefaultTemplateTopic = Relance de paiement - Facture __REF__
+QAFInvDefaultTemplateContent = Bonjour __CONTACTCIVNAME__,<br><br>Sauf erreur de notre part, notre facture <b>__REF__</b> d'un montant de __AMOUNT_FORMATTED__, échue le __DATE_DUE_YMD__, n'a pas encore été réglée. Vous la trouverez à nouveau en pièce jointe.<br><br>Si vous avez déjà procédé au règlement, merci de ne pas tenir compte de cet email. Dans le cas contraire, nous vous remercions de bien vouloir procéder au paiement dans les meilleurs délais.<br><br>Bien cordialement,<br><br>__MYCOMPANY_NAME__<br>__SENDEREMAIL_SIGNATURE__
+
+#
+# Invoice follow-ups: extrafields and card
+#
+QAFInvDoNotFollowupHelp = Si coché, cette facture n'est pas relancée automatiquement.
+QAFInvNextFollowupHelp = Date de la prochaine relance automatique, mise à jour toutes les heures par le travail planifié. Vide lorsque la facture n'est pas relancée automatiquement (payée, partiellement payée, abandonnée, ni standard ni d'acompte, « Ne pas relancer » coché, maximum atteint, échue avant la date de début ou relances automatiques désactivées).
+QAFInvConfirmSendFollowup = Envoyer la relance n°%s de cette facture, avec le PDF en pièce jointe, à : %s ?
+QAFInvStopType = Aucune : seules les factures standard et d'acompte sont relancées
+QAFInvStopClosed = Aucune : facture payée ou abandonnée
+QAFInvStopNotValidated = Aucune : facture non validée
+QAFInvStopNoDueDate = Aucune : facture sans date d'échéance
+QAFInvStopPartiallyPaid = Aucune : facture partiellement payée
+QAFInvStopBeforeStartDate = Aucune : facture échue avant la date de début des relances automatiques
+
+#
+# Invoice follow-ups: errors and agenda events
+#
+QAFInvErrorNoFollowupContact = Aucun contact « Contact client facturation » n'est renseigné sur la facture.
+QAFInvErrorNoValidEmail = Aucun contact « Contact client facturation » de la facture n'a d'adresse email valide.
+QAFInvErrorNoPdf = Le PDF de la facture est introuvable et n'a pas pu être généré.
+QAFInvEventSentLabel = Relance automatique n°%s de la facture %s envoyée par email
+QAFInvEventSentManualLabel = Relance n°%s de la facture %s envoyée par email
+QAFInvEventFailedLabel = Échec de la relance automatique de la facture %s
+QAFInvEventFailedManualLabel = Échec de la relance de la facture %s
