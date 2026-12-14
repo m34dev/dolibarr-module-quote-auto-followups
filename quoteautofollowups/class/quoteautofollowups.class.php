@@ -36,15 +36,15 @@ class QuoteAutoFollowups extends AutoFollowupsBase
 	const EVENT_PROPAL_SENTBYMAIL = 'AC_PROPAL_SENTBYMAIL';
 
 	/**
-	 * @var array<string,string> Follow-up extrafields stored on the proposal, with their storage type
+	 * @var array<string,string> Follow-up extrafields stored on the proposal, by logical name, with their storage type
 	 */
 	const FIELD_TYPES = array(
-		'qaf_donotfollowup' => 'int',
-		'qaf_sentdate' => 'date',
-		'qaf_count' => 'int',
-		'qaf_lastdate' => 'datetime',
-		'qaf_lasterror' => 'string',
-		'qaf_nextdate' => 'date',
+		'donotfollowup' => 'int',
+		'sentdate' => 'date',
+		'count' => 'int',
+		'lastdate' => 'datetime',
+		'lasterror' => 'string',
+		'nextdate' => 'date',
 	);
 
 
@@ -54,6 +54,14 @@ class QuoteAutoFollowups extends AutoFollowupsBase
 	public function getConstPrefix()
 	{
 		return 'QUOTEAUTOFOLLOWUPS_';
+	}
+
+	/**
+	 * @inheritDoc
+	 */
+	public function getFieldPrefix()
+	{
+		return 'qaf_';
 	}
 
 	/**
@@ -91,9 +99,9 @@ class QuoteAutoFollowups extends AutoFollowupsBase
 	/**
 	 * @inheritDoc
 	 */
-	public function getEditableFields()
+	protected function getEditableFieldNames()
 	{
-		return array('qaf_donotfollowup', 'qaf_sentdate');
+		return array('donotfollowup', 'sentdate');
 	}
 
 	/**
@@ -175,14 +183,14 @@ class QuoteAutoFollowups extends AutoFollowupsBase
 
 	/**
 	 * Start of the follow-ups of a quote: the most recent of
-	 * - the date the quote was sent to the customer (qaf_sentdate, entered by the user or filled when the
+	 * - the date the quote was sent to the customer ("sentdate" field, entered by the user or filled when the
 	 *   quote is sent by email from Dolibarr), or the validation date if unknown;
 	 * - the last time the quote was sent by email from Dolibarr (AC_PROPAL_SENTBYMAIL event).
 	 * Events older than the validation date (from a previous version of the quote) are naturally
 	 * outweighed by the validation date itself.
 	 *
 	 * @param	int		$datevalid	Validation date
-	 * @param	int		$sentdate	Date sent to customer (qaf_sentdate), 0 if unknown
+	 * @param	int		$sentdate	Date sent to customer ("sentdate" field), 0 if unknown
 	 * @param	int		$lastsent	Last AC_PROPAL_SENTBYMAIL event date, 0 if none
 	 * @return	int
 	 */
@@ -267,7 +275,8 @@ class QuoteAutoFollowups extends AutoFollowupsBase
 		}
 		$startdate = $this->getStartDate();
 
-		$sql = "SELECT p.rowid, p.date_valid, ef.qaf_sentdate, ef.qaf_count, ef.qaf_lastdate,";
+		$sql = "SELECT p.rowid, p.date_valid, ef.".$this->field('sentdate')." as followup_sentdate,";
+		$sql .= " ef.".$this->field('count')." as followup_count, ef.".$this->field('lastdate')." as followup_lastdate,";
 		$sql .= " ".$this->sqlLastEventDate(self::EVENT_PROPAL_SENTBYMAIL, 'p.rowid')." as last_sent,";
 		$sql .= " ".$this->sqlLastEventDate(self::EVENT_FAILED, 'p.rowid')." as last_failed";
 		$sql .= " FROM ".$this->db->prefix()."propal as p";
@@ -278,8 +287,8 @@ class QuoteAutoFollowups extends AutoFollowupsBase
 		if ($startdate) {
 			$sql .= " AND p.date_valid >= '".$this->db->idate($startdate)."'";
 		}
-		$sql .= " AND COALESCE(ef.qaf_donotfollowup, 0) = 0";
-		$sql .= " AND COALESCE(ef.qaf_count, 0) < ".((int) $max);
+		$sql .= " AND COALESCE(ef.".$this->field('donotfollowup').", 0) = 0";
+		$sql .= " AND COALESCE(ef.".$this->field('count').", 0) < ".((int) $max);
 
 		$resql = $this->db->query($sql);
 		if (!$resql) {
@@ -293,13 +302,13 @@ class QuoteAutoFollowups extends AutoFollowupsBase
 			$quotes[] = array(
 				'id' => (int) $obj->rowid,
 				'due' => $this->computeDueDate(
-					(int) $obj->qaf_count,
+					(int) $obj->followup_count,
 					$this->getFollowupStart(
 						$this->toTimestamp($obj->date_valid),
-						$this->toTimestamp($obj->qaf_sentdate),
+						$this->toTimestamp($obj->followup_sentdate),
 						$this->toTimestamp($obj->last_sent)
 					),
-					$this->toTimestamp($obj->qaf_lastdate),
+					$this->toTimestamp($obj->followup_lastdate),
 					$this->toTimestamp($obj->last_failed)
 				),
 			);

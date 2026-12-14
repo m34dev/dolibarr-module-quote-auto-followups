@@ -70,8 +70,9 @@ class InterfaceQuoteAutoFollowupsTriggers extends DolibarrTriggers
 	 * Function called when a Dolibarr business event is done.
 	 *
 	 * - PROPAL_CREATE / BILL_CREATE: a new quote or invoice starts with no follow-up history and with
-	 *   follow-ups on. Dolibarr copies the extrafields of the original when cloning, and of the quote when
-	 *   creating an invoice from it, "Do not follow up" included; they are written before this trigger.
+	 *   follow-ups on. Dolibarr copies the extrafields of the original when cloning, "Do not follow up"
+	 *   included; they are written before this trigger. Quote and invoice follow-up fields have different
+	 *   names (qaf_* and qafinv_*), so an invoice created from a quote does not get the quote's ones.
 	 * - PROPAL_VALIDATE / BILL_VALIDATE: a (re)validated quote or invoice is a new version, so its
 	 *   follow-up cycle starts over.
 	 * - PROPAL_SENTBYMAIL: remember when the quote was first sent to the customer from Dolibarr, as the
@@ -108,20 +109,20 @@ class InterfaceQuoteAutoFollowupsTriggers extends DolibarrTriggers
 			$result = $helper->saveFields($object, self::getCreateResetValues($helper));
 		} elseif ($action == 'PROPAL_VALIDATE' || $action == 'BILL_VALIDATE') {
 			$values = array(
-				'qaf_count' => 0,
-				'qaf_lastdate' => null,
-				'qaf_lasterror' => null,
+				'count' => 0,
+				'lastdate' => null,
+				'lasterror' => null,
 			);
 			if ($action == 'PROPAL_VALIDATE') {
-				$values['qaf_sentdate'] = null;
+				$values['sentdate'] = null;
 			}
 			$result = $helper->saveFields($object, $values);
 		} elseif ($action == 'PROPAL_SENTBYMAIL') {
 			if (empty($object->array_options) && method_exists($object, 'fetch_optionals')) {
 				$object->fetch_optionals();
 			}
-			if (empty($object->array_options['options_qaf_sentdate'])) {
-				$result = $helper->saveFields($object, array('qaf_sentdate' => dol_now()));
+			if (empty($object->array_options['options_'.$helper->field('sentdate')])) {
+				$result = $helper->saveFields($object, array('sentdate' => dol_now()));
 			}
 		}
 
@@ -131,7 +132,7 @@ class InterfaceQuoteAutoFollowupsTriggers extends DolibarrTriggers
 			if ($nextdate === null) {
 				$result = -1;
 			} else {
-				$object->array_options['options_qaf_nextdate'] = ($nextdate ? $nextdate : null);
+				$object->array_options['options_'.$helper->field('nextdate')] = ($nextdate ? $nextdate : null);
 			}
 		}
 

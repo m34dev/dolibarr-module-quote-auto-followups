@@ -37,14 +37,14 @@ require_once DOL_DOCUMENT_ROOT.'/compta/facture/class/facture.class.php';
 class InvoiceAutoFollowups extends AutoFollowupsBase
 {
 	/**
-	 * @var array<string,string> Follow-up extrafields stored on the invoice, with their storage type
+	 * @var array<string,string> Follow-up extrafields stored on the invoice, by logical name, with their storage type
 	 */
 	const FIELD_TYPES = array(
-		'qaf_donotfollowup' => 'int',
-		'qaf_count' => 'int',
-		'qaf_lastdate' => 'datetime',
-		'qaf_lasterror' => 'string',
-		'qaf_nextdate' => 'date',
+		'donotfollowup' => 'int',
+		'count' => 'int',
+		'lastdate' => 'datetime',
+		'lasterror' => 'string',
+		'nextdate' => 'date',
 	);
 
 	/**
@@ -59,6 +59,14 @@ class InvoiceAutoFollowups extends AutoFollowupsBase
 	public function getConstPrefix()
 	{
 		return 'QUOTEAUTOFOLLOWUPS_INVOICE_';
+	}
+
+	/**
+	 * @inheritDoc
+	 */
+	public function getFieldPrefix()
+	{
+		return 'qafinv_';
 	}
 
 	/**
@@ -104,9 +112,9 @@ class InvoiceAutoFollowups extends AutoFollowupsBase
 	/**
 	 * @inheritDoc
 	 */
-	public function getEditableFields()
+	protected function getEditableFieldNames()
 	{
-		return array('qaf_donotfollowup');
+		return array('donotfollowup');
 	}
 
 	/**
@@ -281,7 +289,8 @@ class InvoiceAutoFollowups extends AutoFollowupsBase
 		}
 		$startdate = $this->getStartDate();
 
-		$sql = "SELECT f.rowid, f.date_lim_reglement, ef.qaf_count, ef.qaf_lastdate,";
+		$sql = "SELECT f.rowid, f.date_lim_reglement, ef.".$this->field('count')." as followup_count,";
+		$sql .= " ef.".$this->field('lastdate')." as followup_lastdate,";
 		$sql .= " ".$this->sqlLastEventDate(self::EVENT_FAILED, 'f.rowid')." as last_failed";
 		$sql .= " FROM ".$this->db->prefix()."facture as f";
 		$sql .= " LEFT JOIN ".$this->db->prefix()."facture_extrafields as ef ON ef.fk_object = f.rowid";
@@ -296,8 +305,8 @@ class InvoiceAutoFollowups extends AutoFollowupsBase
 		// No partial payment: no payment, and no credit note or down payment used on the invoice
 		$sql .= " AND NOT EXISTS (SELECT pf.rowid FROM ".$this->db->prefix()."paiement_facture as pf WHERE pf.fk_facture = f.rowid)";
 		$sql .= " AND NOT EXISTS (SELECT re.rowid FROM ".$this->db->prefix()."societe_remise_except as re WHERE re.fk_facture = f.rowid)";
-		$sql .= " AND COALESCE(ef.qaf_donotfollowup, 0) = 0";
-		$sql .= " AND COALESCE(ef.qaf_count, 0) < ".((int) $max);
+		$sql .= " AND COALESCE(ef.".$this->field('donotfollowup').", 0) = 0";
+		$sql .= " AND COALESCE(ef.".$this->field('count').", 0) < ".((int) $max);
 
 		$resql = $this->db->query($sql);
 		if (!$resql) {
@@ -311,9 +320,9 @@ class InvoiceAutoFollowups extends AutoFollowupsBase
 			$invoices[] = array(
 				'id' => (int) $obj->rowid,
 				'due' => $this->computeDueDate(
-					(int) $obj->qaf_count,
+					(int) $obj->followup_count,
 					$this->toTimestamp($obj->date_lim_reglement),
-					$this->toTimestamp($obj->qaf_lastdate),
+					$this->toTimestamp($obj->followup_lastdate),
 					$this->toTimestamp($obj->last_failed)
 				),
 			);

@@ -12,7 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Automatic follow-ups (payment reminders) of unpaid overdue customer invoices, by a second hourly scheduled job "Invoice Auto Followups": standard and down payment invoices, validated, without any partial payment, sent to the invoice's "Customer invoice contact" contacts with the invoice PDF attached
 - "Invoices" tab in the module setup, with its own settings (enable/disable, maximum, delays counted from the due date, start date on the due date, emails per run, sending hours and working days, sender, email template, blind carbon copy)
 - Default "Invoice payment reminder" email template created on activation, and the `__QAF_DAYS_OVERDUE__` substitution variable
-- Invoice extrafields: "Do not follow up", "Nb follow-ups", "Last follow-up", "Last follow-up error", "Next follow-up"
+- Invoice extrafields: "Do not follow up", "Nb follow-ups", "Last follow-up", "Last follow-up error", "Next follow-up". They are named `qafinv_*` (quote ones are `qaf_*`), so Dolibarr does not copy a quote's follow-up data to the invoice created from it
 - "Follow up by email" button on the invoice card
 - Permissions to see follow-up information, send follow-ups manually and change follow-up settings of an invoice
 - "Next follow-up" extrafield on quotes, which can be shown, sorted and filtered in the quote list
@@ -21,7 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The "Next follow-up" line of the quote card is now a stored extrafield, updated by the scheduled job every hour, when the quote changes and when the setup is saved. It is empty when the quote is not followed up automatically.
 - A "Follow-up status" line on the quote and invoice cards tells whether follow-ups are active or overdue, or why they stopped (signed, expired, partially paid, maximum reached...)
-- A new quote or invoice starts with empty follow-up fields and follow-ups on, including when it is cloned or created from a quote ("Do not follow up" is no longer copied from the quote to its invoice)
+- A new quote or invoice starts with empty follow-up fields and follow-ups on, including when it is cloned ("Do not follow up" included)
 - Module renamed "Auto Followups (quotes & invoices)" (technical name, settings and data unchanged)
 - The setup page is split in "Quotes" and "Invoices" tabs
 

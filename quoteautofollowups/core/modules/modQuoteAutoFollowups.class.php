@@ -317,14 +317,15 @@ class modQuoteAutoFollowups extends DolibarrModules
 		$extrafields->addExtraField('qaf_nextdate', 'QAFNextFollowup', 'date', 1006, '', 'propal', 0, 0, '', '', 0, $readperm, '5', 'QAFNextFollowupHelp', '', '', $langfile, $enabled);
 
 		// Invoice follow-ups. The fields are created even if the Invoices module is off, and only shown
-		// when it is on.
+		// when it is on. They are named qafinv_* and not qaf_*: Dolibarr copies the extrafields with the same
+		// name from a quote to the invoice created from it, and the follow-ups of the quote must not carry over.
 		$invreadperm = '$user->hasRight("quoteautofollowups", "invoicefollowup", "read")';
 		$invenabled = 'isModEnabled("quoteautofollowups") && isModEnabled("invoice")';
-		$extrafields->addExtraField('qaf_donotfollowup', 'QAFDoNotFollowup', 'boolean', 1001, '', 'facture', 0, 0, '', '', 1, $invreadperm, '4', 'QAFInvDoNotFollowupHelp', '', '', $langfile, $invenabled);
-		$extrafields->addExtraField('qaf_count', 'QAFCount', 'int', 1003, '10', 'facture', 0, 0, '0', '', 0, $invreadperm, '5', '', '', '', $langfile, $invenabled);
-		$extrafields->addExtraField('qaf_lastdate', 'QAFLastDate', 'datetime', 1004, '', 'facture', 0, 0, '', '', 0, $invreadperm, '-5', '', '', '', $langfile, $invenabled);
-		$extrafields->addExtraField('qaf_lasterror', 'QAFLastError', 'varchar', 1005, '255', 'facture', 0, 0, '', '', 0, $invreadperm, '5', '', '', '', $langfile, $invenabled);
-		$extrafields->addExtraField('qaf_nextdate', 'QAFNextFollowup', 'date', 1006, '', 'facture', 0, 0, '', '', 0, $invreadperm, '5', 'QAFInvNextFollowupHelp', '', '', $langfile, $invenabled);
+		$extrafields->addExtraField('qafinv_donotfollowup', 'QAFDoNotFollowup', 'boolean', 1001, '', 'facture', 0, 0, '', '', 1, $invreadperm, '4', 'QAFInvDoNotFollowupHelp', '', '', $langfile, $invenabled);
+		$extrafields->addExtraField('qafinv_count', 'QAFCount', 'int', 1003, '10', 'facture', 0, 0, '0', '', 0, $invreadperm, '5', '', '', '', $langfile, $invenabled);
+		$extrafields->addExtraField('qafinv_lastdate', 'QAFLastDate', 'datetime', 1004, '', 'facture', 0, 0, '', '', 0, $invreadperm, '-5', '', '', '', $langfile, $invenabled);
+		$extrafields->addExtraField('qafinv_lasterror', 'QAFLastError', 'varchar', 1005, '255', 'facture', 0, 0, '', '', 0, $invreadperm, '5', '', '', '', $langfile, $invenabled);
+		$extrafields->addExtraField('qafinv_nextdate', 'QAFNextFollowup', 'date', 1006, '', 'facture', 0, 0, '', '', 0, $invreadperm, '5', 'QAFInvNextFollowupHelp', '', '', $langfile, $invenabled);
 
 		$result = $this->initEmailTemplate('propal_send', 'QUOTEAUTOFOLLOWUPS_EMAIL_TEMPLATE', 'QAFDefaultTemplate');
 		if ($result < 0) {

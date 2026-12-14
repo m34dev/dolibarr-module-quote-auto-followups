@@ -113,18 +113,49 @@ abstract class AutoFollowupsBase
 	abstract public function getLangPrefix();
 
 	/**
-	 * Follow-up extrafields stored on the object, with their storage type.
+	 * Prefix of the follow-up extrafields of this type ('qaf_' for quotes, 'qafinv_' for invoices).
+	 * Quotes and invoices use different names so that Dolibarr, which copies the extrafields with the
+	 * same name when an invoice is created from a quote, never copies the follow-up state of the quote.
+	 *
+	 * @return	string
+	 */
+	abstract public function getFieldPrefix();
+
+	/**
+	 * Follow-up extrafields stored on the object, by logical name (without prefix, e.g. 'count'), with
+	 * their storage type.
 	 *
 	 * @return	array<string,string>
 	 */
 	abstract public function getFieldTypes();
 
 	/**
-	 * Extrafields of the object that only users with the module 'write' permission may change.
+	 * Logical names of the extrafields that only users with the module 'write' permission may change.
 	 *
 	 * @return	string[]
 	 */
-	abstract public function getEditableFields();
+	abstract protected function getEditableFieldNames();
+
+	/**
+	 * Name of a follow-up extrafield (column of the extrafields table, without 'options_').
+	 *
+	 * @param	string	$name	Logical name, e.g. 'count'
+	 * @return	string			e.g. 'qaf_count'
+	 */
+	public function field($name)
+	{
+		return $this->getFieldPrefix().$name;
+	}
+
+	/**
+	 * Extrafields of the object that only users with the module 'write' permission may change.
+	 *
+	 * @return	string[]	Extrafield names, as posted in the 'attribute' parameter of the card
+	 */
+	public function getEditableFields()
+	{
+		return array_map(array($this, 'field'), $this->getEditableFieldNames());
+	}
 
 	/**
 	 * Load an object with its extrafields.
@@ -455,13 +486,13 @@ abstract class AutoFollowupsBase
 	 *
 	 * Reference date = the most recent of:
 	 * - the start of the follow-ups;
-	 * - the last follow-up sent (qaf_lastdate);
+	 * - the last follow-up sent ("lastdate" field);
 	 * - the last failed follow-up (AC_QAF_FAILED event), so a failure is retried after the next delay
 	 *   instead of at every run of the hourly job.
 	 *
 	 * @param	int		$count		Number of follow-ups already sent
 	 * @param	int		$start		Start of the follow-ups
-	 * @param	int		$lastdate	Last follow-up date (qaf_lastdate), 0 if none
+	 * @param	int		$lastdate	Last follow-up date ("lastdate" field), 0 if none
 	 * @param	int		$lastfailed	Last AC_QAF_FAILED event date, 0 if none
 	 * @return	int					Due date timestamp, 0 if it cannot be computed
 	 */
@@ -485,18 +516,18 @@ abstract class AutoFollowupsBase
 	{
 		$options = is_array($object->array_options) ? $object->array_options : array();
 		return array(
-			'donotfollowup' => (int) ($options['options_qaf_donotfollowup'] ?? 0),
-			'count' => (int) ($options['options_qaf_count'] ?? 0),
-			'sentdate' => $this->toTimestamp($options['options_qaf_sentdate'] ?? 0),
-			'lastdate' => $this->toTimestamp($options['options_qaf_lastdate'] ?? 0),
-			'lasterror' => (string) ($options['options_qaf_lasterror'] ?? ''),
-			'nextdate' => $this->toTimestamp($options['options_qaf_nextdate'] ?? 0),
+			'donotfollowup' => (int) ($options['options_'.$this->field('donotfollowup')] ?? 0),
+			'count' => (int) ($options['options_'.$this->field('count')] ?? 0),
+			'sentdate' => $this->toTimestamp($options['options_'.$this->field('sentdate')] ?? 0),
+			'lastdate' => $this->toTimestamp($options['options_'.$this->field('lastdate')] ?? 0),
+			'lasterror' => (string) ($options['options_'.$this->field('lasterror')] ?? ''),
+			'nextdate' => $this->toTimestamp($options['options_'.$this->field('nextdate')] ?? 0),
 		);
 	}
 
 
 	/*
-	 * Next follow-up date (qaf_nextdate extrafield)
+	 * Next follow-up date ("nextdate" extrafield)
 	 */
 
 	/**
@@ -527,7 +558,7 @@ abstract class AutoFollowupsBase
 	public function refreshNextDate($object)
 	{
 		$next = $this->computeNextDateField($object);
-		return $this->saveFields($object, array('qaf_nextdate' => ($next ? $next : null)));
+		return $this->saveFields($object, array('nextdate' => ($next ? $next : null)));
 	}
 
 	/**
@@ -572,9 +603,10 @@ abstract class AutoFollowupsBase
 		// Dates currently stored. Read here rather than in fetchCandidates(), so that sending keeps working
 		// on an install updated without reactivating the module, where the column does not exist yet.
 		$table = $this->db->prefix().$this->getElementType();
-		$sql = "SELECT ef.fk_object, ef.qaf_nextdate FROM ".$table."_extrafields as ef";
+		$column = $this->field('nextdate');
+		$sql = "SELECT ef.fk_object, ef.".$column." as nextdate FROM ".$table."_extrafields as ef";
 		$sql .= " INNER JOIN ".$table." as t ON t.rowid = ef.fk_object";
-		$sql .= " WHERE ef.qaf_nextdate IS NOT NULL AND t.entity = ".((int) $conf->entity);
+		$sql .= " WHERE ef.".$column." IS NOT NULL AND t.entity = ".((int) $conf->entity);
 		$resql = $this->db->query($sql);
 		if (!$resql) {
 			$this->error = $this->db->lasterror();
@@ -583,7 +615,7 @@ abstract class AutoFollowupsBase
 		}
 		$stored = array();
 		while ($obj = $this->db->fetch_object($resql)) {
-			$stored[(int) $obj->fk_object] = $this->toTimestamp($obj->qaf_nextdate);
+			$stored[(int) $obj->fk_object] = $this->toTimestamp($obj->nextdate);
 		}
 		$this->db->free($resql);
 
@@ -596,7 +628,7 @@ abstract class AutoFollowupsBase
 			if ($this->sameDay($due, $current)) {
 				continue;
 			}
-			if ($this->saveFieldsById($id, array('qaf_nextdate' => ($due ? $due : null))) < 0) {
+			if ($this->saveFieldsById($id, array('nextdate' => ($due ? $due : null))) < 0) {
 				return -1;
 			}
 			$nbupdated++;
@@ -606,7 +638,7 @@ abstract class AutoFollowupsBase
 		$toclear = array_keys($stored);
 
 		foreach (array_chunk($toclear, 500) as $chunk) {
-			$sql = "UPDATE ".$table."_extrafields SET qaf_nextdate = NULL WHERE fk_object IN (".$this->db->sanitize(implode(',', $chunk)).")";
+			$sql = "UPDATE ".$table."_extrafields SET ".$column." = NULL WHERE fk_object IN (".$this->db->sanitize(implode(',', $chunk)).")";
 			if (!$this->db->query($sql)) {
 				$this->error = $this->db->lasterror();
 				dol_syslog(__METHOD__.' '.$this->error, LOG_ERR);
@@ -1104,9 +1136,9 @@ abstract class AutoFollowupsBase
 
 		$number = $state['count'] + 1;
 		$result = $this->saveFields($object, array(
-			'qaf_count' => $number,
-			'qaf_lastdate' => dol_now(),
-			'qaf_lasterror' => null,
+			'count' => $number,
+			'lastdate' => dol_now(),
+			'lasterror' => null,
 		));
 		if ($result < 0) {
 			dol_syslog(__METHOD__.' follow-up sent for '.$object->ref.' but counters not saved: '.$this->error, LOG_ERR);
@@ -1155,7 +1187,7 @@ abstract class AutoFollowupsBase
 		dol_syslog(get_class($this).' follow-up of '.$object->ref.' failed: '.$reason, LOG_WARNING);
 
 		$lasterror = dol_trunc(dol_print_date(dol_now(), 'dayhour').' - '.$reason, 250, 'right', 'UTF-8', 1);
-		$this->saveFields($object, array('qaf_lasterror' => $lasterror));
+		$this->saveFields($object, array('lasterror' => $lasterror));
 
 		$label = $langs->transnoentitiesnoconv($this->langKey($manual ? 'EventFailedManualLabel' : 'EventFailedLabel'), $object->ref);
 		$this->logEvent($object, $user, self::EVENT_FAILED, $label, dol_escape_htmltag($reason));
@@ -1175,7 +1207,7 @@ abstract class AutoFollowupsBase
 	 * whether or not the extrafields row of the object already exists.
 	 *
 	 * @param	CommonObject			$object		Object
-	 * @param	array<string,mixed>		$values		Field => value (timestamp for dates, null to empty)
+	 * @param	array<string,mixed>		$values		Logical field name (e.g. 'count') => value (timestamp for dates, null to empty)
 	 * @return	int									1 if OK, -1 if KO
 	 */
 	public function saveFields($object, $values)
@@ -1183,9 +1215,9 @@ abstract class AutoFollowupsBase
 		$result = $this->saveFieldsById($object->id, $values);
 		if ($result > 0) {
 			$fieldtypes = $this->getFieldTypes();
-			foreach ($values as $field => $value) {
-				if (isset($fieldtypes[$field])) {
-					$object->array_options['options_'.$field] = $value;
+			foreach ($values as $name => $value) {
+				if (isset($fieldtypes[$name])) {
+					$object->array_options['options_'.$this->field($name)] = $value;
 				}
 			}
 		}
@@ -1196,18 +1228,19 @@ abstract class AutoFollowupsBase
 	 * Write follow-up extrafields of an object given by its id. See saveFields().
 	 *
 	 * @param	int						$id			Object id
-	 * @param	array<string,mixed>		$values		Field => value (timestamp for dates, null to empty)
+	 * @param	array<string,mixed>		$values		Logical field name => value (timestamp for dates, null to empty)
 	 * @return	int									1 if OK, -1 if KO
 	 */
 	public function saveFieldsById($id, $values)
 	{
 		$fieldtypes = $this->getFieldTypes();
 		$sqlvalues = array();
-		foreach ($values as $field => $value) {
-			if (!isset($fieldtypes[$field])) {
+		foreach ($values as $name => $value) {
+			if (!isset($fieldtypes[$name])) {
 				continue;
 			}
-			$type = $fieldtypes[$field];
+			$type = $fieldtypes[$name];
+			$field = $this->field($name);
 			if ($value === null || $value === '') {
 				$sqlvalues[$field] = 'NULL';
 			} elseif ($type == 'int') {

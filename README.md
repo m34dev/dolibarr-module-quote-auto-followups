@@ -22,7 +22,7 @@ Automatic follow-ups for commercial proposals (quotes) and unpaid customer invoi
 
 - A second scheduled job sends a payment reminder, with the invoice PDF attached, to the contacts having the "Customer invoice contact" role on each unpaid overdue invoice whose follow-up is due.
 - Only standard and down payment invoices, validated, without any partial payment (payment, credit note or down payment used) are followed up. Follow-ups stop when the invoice is paid, partially paid or abandoned, when the maximum number of follow-ups is reached, or when "Do not follow up" is checked on the invoice.
-- An invoice created from a quote, or cloned, does not inherit its follow-up fields ("Do not follow up" included).
+- Invoice follow-up fields have their own names (`qafinv_*`, quotes use `qaf_*`), so an invoice created from a quote never gets the quote's follow-up data. A cloned invoice starts with empty follow-up fields too ("Do not follow up" included).
 - Delays are a list of days (e.g. `3,10,20`): the 1st follow-up is due that many days after the due date of the invoice, the next ones after the previous follow-up.
 - A start date (set to the activation day) excludes invoices due before it, so the existing overdue invoices are not all followed up at once.
 - Same features as quotes otherwise: sending hours and batch size, sender, BCC, native email template of type "Invoices" (a default one is created on activation) with language variants, agenda events, "Last follow-up error", "Next follow-up" and "Follow-up status", "Follow up by email" button, dedicated permissions.
