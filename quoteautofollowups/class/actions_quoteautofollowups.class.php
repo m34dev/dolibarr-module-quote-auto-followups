@@ -224,10 +224,8 @@ class ActionsQuoteAutoFollowups
 
 		$langs->load("quoteautofollowups@quoteautofollowups");
 
-		$recipients = $helper->getRecipients($object);
-
-		if (empty($recipients['emails'])) {
-			$tooltip = $langs->trans($helper->langKey(empty($recipients['nbcontacts']) ? 'ErrorNoFollowupContact' : 'ErrorNoValidEmail'));
+		$tooltip = $this->getRecipientWarning($helper, $object);
+		if ($tooltip !== '') {
 			print '<a class="butActionRefused classfortooltip" href="#" title="'.dol_escape_htmltag($tooltip).'">'.$langs->trans('QAFSendFollowupButton').'</a>';
 		} else {
 			print '<a class="butAction" href="'.$_SERVER["PHP_SELF"].'?id='.$object->id.'&action=qafsendfollowup&token='.newToken().'">'.$langs->trans('QAFSendFollowupButton').'</a>';
@@ -285,12 +283,42 @@ class ActionsQuoteAutoFollowups
 			return '<span class="opacitymedium">'.$langs->trans($reason).'</span>';
 		}
 		if (!$helper->isAutoEnabled()) {
-			return '<span class="opacitymedium">'.$langs->trans('QAFStatusAutoDisabled').'</span>';
+			$text = '<span class="opacitymedium">'.$langs->trans('QAFStatusAutoDisabled').'</span>';
+		} else {
+			$due = $helper->getNextFollowupDate($object);
+			if ($due && $due <= dol_now()) {
+				$text = $langs->trans('QAFStatusOverdue');
+			} else {
+				$text = $langs->trans('QAFStatusActive', $helper->getState($object)['count'], $helper->getMaxFollowups());
+			}
 		}
-		$due = $helper->getNextFollowupDate($object);
-		if ($due && $due <= dol_now()) {
-			return $langs->trans('QAFStatusOverdue');
+
+		// Still followed up, but the next follow-up (automatic or manual) would fail: say so before it does
+		$warning = $this->getRecipientWarning($helper, $object);
+		if ($warning !== '') {
+			$text .= '<br><span class="warning">'.img_warning().' '.$warning.'</span>';
 		}
-		return $langs->trans('QAFStatusActive', $helper->getState($object)['count'], $helper->getMaxFollowups());
+
+		return $text;
+	}
+
+	/**
+	 * Why no follow-up email can be sent to the customer of a quote or invoice: no contact with the
+	 * recipient role (quote "Customer contact follow-up", invoice "Customer invoice contact"), or none
+	 * with a valid email address.
+	 *
+	 * @param	AutoFollowupsBase	$helper		Business helper of the type
+	 * @param	CommonObject		$object		Quote or invoice
+	 * @return	string							Translated message, '' if there is at least one valid recipient
+	 */
+	public function getRecipientWarning($helper, $object)
+	{
+		global $langs;
+
+		$recipients = $helper->getRecipients($object);
+		if (!empty($recipients['emails'])) {
+			return '';
+		}
+		return $langs->trans($helper->langKey(empty($recipients['nbcontacts']) ? 'ErrorNoFollowupContact' : 'ErrorNoValidEmail'));
 	}
 }
