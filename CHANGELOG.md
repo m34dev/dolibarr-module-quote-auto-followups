@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - "Follow up by email" button on the invoice card
 - Permissions to see follow-up information, send follow-ups manually and change follow-up settings of an invoice
 - "Next follow-up" extrafield on quotes, which can be shown, sorted and filtered in the quote list
+- "Do not follow up quotes" and "Do not follow up invoices" checkboxes on third parties, to turn off the automatic follow-ups of a customer. Visible to users allowed to change follow-up settings
 
 ### Changed
 

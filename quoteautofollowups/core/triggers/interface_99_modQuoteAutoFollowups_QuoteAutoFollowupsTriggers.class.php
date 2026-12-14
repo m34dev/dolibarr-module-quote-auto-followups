@@ -80,6 +80,8 @@ class InterfaceQuoteAutoFollowupsTriggers extends DolibarrTriggers
 	 *   another mail client). Follow-up emails sent by this module do not fire this trigger.
 	 * - Every listed event: update the "Next follow-up" date (status, payment, "Do not follow up"...
 	 *   changed). Partial payments are taken into account by the hourly scheduled job.
+	 * - COMPANY_MODIFY: update the "Next follow-up" date of the quotes and invoices of the third party, whose
+	 *   "Do not follow up quotes" / "Do not follow up invoices" checkboxes may have changed.
 	 *
 	 * @param string		$action		Event action code
 	 * @param CommonObject	$object		Object
@@ -92,6 +94,10 @@ class InterfaceQuoteAutoFollowupsTriggers extends DolibarrTriggers
 	{
 		if (!isModEnabled('quoteautofollowups') || empty($object->id)) {
 			return 0;
+		}
+
+		if ($action == 'COMPANY_MODIFY') {
+			return $this->refreshThirdparty($object);
 		}
 
 		if (in_array($action, self::PROPAL_EVENTS)) {
@@ -144,5 +150,30 @@ class InterfaceQuoteAutoFollowupsTriggers extends DolibarrTriggers
 
 		dol_syslog("Trigger '".$this->name."' for action '".$action."' launched by ".__FILE__.". id=".$object->id);
 		return 1;
+	}
+
+	/**
+	 * Update the "Next follow-up" date of the quotes and invoices of a third party.
+	 *
+	 * @param	Societe		$object		Third party
+	 * @return	int						1 if OK, 0 on error (logged, never blocks the user's action)
+	 */
+	private function refreshThirdparty($object)
+	{
+		dol_include_once('/quoteautofollowups/class/quoteautofollowups.class.php');
+		$helpers = array(new QuoteAutoFollowups($this->db));
+		if (isModEnabled('invoice')) {
+			dol_include_once('/quoteautofollowups/class/invoiceautofollowups.class.php');
+			$helpers[] = new InvoiceAutoFollowups($this->db);
+		}
+
+		$result = 1;
+		foreach ($helpers as $helper) {
+			if ($helper->refreshAllNextDates($object->id) < 0) {
+				dol_syslog("Trigger '".$this->name."' for action 'COMPANY_MODIFY' failed on id=".$object->id.": ".$helper->error, LOG_WARNING);
+				$result = 0;
+			}
+		}
+		return $result;
 	}
 }

@@ -72,6 +72,14 @@ class InvoiceAutoFollowups extends AutoFollowupsBase
 	/**
 	 * @inheritDoc
 	 */
+	public function getThirdpartyOptOutField()
+	{
+		return 'qafsoc_donotfollowinvoices';
+	}
+
+	/**
+	 * @inheritDoc
+	 */
 	public function getDefaultDelays()
 	{
 		return '3,10,20';
@@ -260,6 +268,10 @@ class InvoiceAutoFollowups extends AutoFollowupsBase
 			$reason = 'QAFStopDoNotFollowup';
 			return false;
 		}
+		if ($this->isThirdpartyOptedOut($object->socid)) {
+			$reason = 'QAFInvStopThirdpartyOptOut';
+			return false;
+		}
 		if ($state['count'] >= $this->getMaxFollowups()) {
 			$reason = 'QAFStopMaxReached';
 			return false;
@@ -277,9 +289,10 @@ class InvoiceAutoFollowups extends AutoFollowupsBase
 	 * Invoices that can be followed up automatically, with their due date. Same rules as canBeFollowedUp(),
 	 * filtered in SQL; the due date is computed in PHP with computeDueDate().
 	 *
-	 * @return	array<int,array{id:int,due:int}>|int	List, or -1 on SQL error
+	 * @param	int		$socid		Only the invoices of this third party, 0 for all
+	 * @return	array<int,array{id:int,socid:int,due:int}>|int	List, or -1 on SQL error
 	 */
-	protected function fetchCandidates()
+	protected function fetchCandidates($socid = 0)
 	{
 		global $conf;
 
@@ -289,12 +302,15 @@ class InvoiceAutoFollowups extends AutoFollowupsBase
 		}
 		$startdate = $this->getStartDate();
 
-		$sql = "SELECT f.rowid, f.date_lim_reglement, ef.".$this->field('count')." as followup_count,";
+		$sql = "SELECT f.rowid, f.fk_soc, f.date_lim_reglement, ef.".$this->field('count')." as followup_count,";
 		$sql .= " ef.".$this->field('lastdate')." as followup_lastdate,";
 		$sql .= " ".$this->sqlLastEventDate(self::EVENT_FAILED, 'f.rowid')." as last_failed";
 		$sql .= " FROM ".$this->db->prefix()."facture as f";
 		$sql .= " LEFT JOIN ".$this->db->prefix()."facture_extrafields as ef ON ef.fk_object = f.rowid";
 		$sql .= " WHERE f.entity = ".((int) $conf->entity);
+		if ($socid > 0) {
+			$sql .= " AND f.fk_soc = ".((int) $socid);
+		}
 		$sql .= " AND f.fk_statut = ".((int) Facture::STATUS_VALIDATED);
 		$sql .= " AND f.paye = 0";
 		$sql .= " AND f.type IN (".$this->db->sanitize(implode(',', self::TYPES)).")";
@@ -319,6 +335,7 @@ class InvoiceAutoFollowups extends AutoFollowupsBase
 		while ($obj = $this->db->fetch_object($resql)) {
 			$invoices[] = array(
 				'id' => (int) $obj->rowid,
+				'socid' => (int) $obj->fk_soc,
 				'due' => $this->computeDueDate(
 					(int) $obj->followup_count,
 					$this->toTimestamp($obj->date_lim_reglement),

@@ -28,6 +28,15 @@ Automatic follow-ups for commercial proposals (quotes) and unpaid customer invoi
 - Same features as quotes otherwise: sending hours and batch size, sender, BCC, native email template of type "Invoices" (a default one is created on activation) with language variants, agenda events, "Last follow-up error", "Next follow-up" and "Follow-up status", "Follow up by email" button, dedicated permissions.
 - Useful substitution variables: `__AMOUNT_FORMATTED__`, `__AMOUNT_REMAIN_FORMATTED__`, `__DATE_DUE_YMD__`, `__QAF_DAYS_OVERDUE__`, `__ONLINE_PAYMENT_URL__`.
 
+### Third parties
+
+- Two checkboxes on the third party, "Do not follow up quotes" and "Do not follow up invoices", turn off the automatic follow-ups of all its quotes or invoices (e.g. public bodies, key accounts, customers on a payment plan). The "Follow up by email" button still works. Only users allowed to change the follow-up settings of quotes (resp. invoices) see and change them; the "Follow-up status" line of the quote or invoice tells when the customer opted out.
+
+### Ideas for later
+
+- One reminder email per customer listing all its overdue invoices, instead of one email per invoice.
+- Follow-ups of partially paid invoices (reminder of the remaining amount) and of replacement invoices.
+
 ### Prerequisites
 
 - Dolibarr 21 to 24

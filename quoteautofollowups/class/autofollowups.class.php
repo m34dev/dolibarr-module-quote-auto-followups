@@ -193,11 +193,20 @@ abstract class AutoFollowupsBase
 
 	/**
 	 * Objects of the current entity that can be followed up automatically, with their due date. Same rules
-	 * as canBeFollowedUp() and getNextFollowupDate(), filtered in SQL.
+	 * as canBeFollowedUp() and getNextFollowupDate(), filtered in SQL, except the third party opt-out
+	 * (see fetchFollowedCandidates()).
 	 *
-	 * @return	array<int,array{id:int,due:int}>|int	List, or -1 on SQL error
+	 * @param	int		$socid		Only the objects of this third party, 0 for all
+	 * @return	array<int,array{id:int,socid:int,due:int}>|int	List, or -1 on SQL error
 	 */
-	abstract protected function fetchCandidates();
+	abstract protected function fetchCandidates($socid = 0);
+
+	/**
+	 * Third party extrafield (checkbox) turning off the automatic follow-ups of all its objects of this type.
+	 *
+	 * @return	string
+	 */
+	abstract public function getThirdpartyOptOutField();
 
 	/**
 	 * Code of the external contact role receiving the follow-ups ('CUSTOMER', 'BILLING').
@@ -586,15 +595,16 @@ abstract class AutoFollowupsBase
 	 * followed up automatically, empty it on the others. Keeps it right when things change with time
 	 * (validity or due date passed, payments...) or in the setup.
 	 *
-	 * @return	int		Number of objects updated, <0 if KO
+	 * @param	int		$socid		Only the objects of this third party (e.g. its opt-out changed), 0 for all
+	 * @return	int					Number of objects updated, <0 if KO
 	 */
-	public function refreshAllNextDates()
+	public function refreshAllNextDates($socid = 0)
 	{
 		global $conf;
 
 		$candidates = array();
 		if ($this->isAutoEnabled()) {
-			$candidates = $this->fetchCandidates();
+			$candidates = $this->fetchFollowedCandidates($socid);
 			if (!is_array($candidates)) {
 				return -1;
 			}
@@ -607,6 +617,9 @@ abstract class AutoFollowupsBase
 		$sql = "SELECT ef.fk_object, ef.".$column." as nextdate FROM ".$table."_extrafields as ef";
 		$sql .= " INNER JOIN ".$table." as t ON t.rowid = ef.fk_object";
 		$sql .= " WHERE ef.".$column." IS NOT NULL AND t.entity = ".((int) $conf->entity);
+		if ($socid > 0) {
+			$sql .= " AND t.fk_soc = ".((int) $socid);
+		}
 		$resql = $this->db->query($sql);
 		if (!$resql) {
 			$this->error = $this->db->lasterror();
@@ -648,6 +661,76 @@ abstract class AutoFollowupsBase
 		}
 
 		return $nbupdated;
+	}
+
+	/**
+	 * fetchCandidates() without the objects of the third parties that opted out of automatic follow-ups.
+	 *
+	 * @param	int		$socid		Only the objects of this third party, 0 for all
+	 * @return	array<int,array{id:int,socid:int,due:int}>|int	List, or -1 on SQL error
+	 */
+	protected function fetchFollowedCandidates($socid = 0)
+	{
+		$candidates = $this->fetchCandidates($socid);
+		if (!is_array($candidates)) {
+			return $candidates;
+		}
+		$optedout = $this->getOptedOutThirdparties();
+		if (empty($optedout)) {
+			return $candidates;
+		}
+		return array_values(array_filter($candidates, function ($candidate) use ($optedout) {
+			return !isset($optedout[(int) $candidate['socid']]);
+		}));
+	}
+
+	/**
+	 * Third parties whose checkbox getThirdpartyOptOutField() is checked.
+	 *
+	 * Read on its own rather than joined in fetchCandidates(), so that follow-ups keep working on an install
+	 * updated without reactivating the module, where the column does not exist yet (nobody can have checked
+	 * it then): on error, no third party is excluded.
+	 *
+	 * @return	array<int,bool>		Third party id => true
+	 */
+	public function getOptedOutThirdparties()
+	{
+		$sql = "SELECT fk_object FROM ".$this->db->prefix()."societe_extrafields";
+		$sql .= " WHERE ".$this->getThirdpartyOptOutField()." = 1";
+		$resql = $this->db->query($sql);
+		if (!$resql) {
+			dol_syslog(__METHOD__.' '.$this->db->lasterror(), LOG_WARNING);
+			return array();
+		}
+		$optedout = array();
+		while ($obj = $this->db->fetch_object($resql)) {
+			$optedout[(int) $obj->fk_object] = true;
+		}
+		$this->db->free($resql);
+		return $optedout;
+	}
+
+	/**
+	 * Has a third party opted out of the automatic follow-ups of this type (getThirdpartyOptOutField()).
+	 *
+	 * @param	int		$socid		Third party id
+	 * @return	bool				False on error (see getOptedOutThirdparties())
+	 */
+	public function isThirdpartyOptedOut($socid)
+	{
+		if (empty($socid)) {
+			return false;
+		}
+		$sql = "SELECT ".$this->getThirdpartyOptOutField()." as optout FROM ".$this->db->prefix()."societe_extrafields";
+		$sql .= " WHERE fk_object = ".((int) $socid);
+		$resql = $this->db->query($sql);
+		if (!$resql) {
+			dol_syslog(__METHOD__.' '.$this->db->lasterror(), LOG_WARNING);
+			return false;
+		}
+		$obj = $this->db->fetch_object($resql);
+		$this->db->free($resql);
+		return ($obj && !empty($obj->optout));
 	}
 
 	/**
@@ -1345,7 +1428,7 @@ abstract class AutoFollowupsBase
 	 */
 	public function fetchDueObjects()
 	{
-		$candidates = $this->fetchCandidates();
+		$candidates = $this->fetchFollowedCandidates();
 		if (!is_array($candidates)) {
 			return -1;
 		}

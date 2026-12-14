@@ -327,6 +327,15 @@ class modQuoteAutoFollowups extends DolibarrModules
 		$extrafields->addExtraField('qafinv_lasterror', 'QAFLastError', 'varchar', 1005, '255', 'facture', 0, 0, '', '', 0, $invreadperm, '5', '', '', '', $langfile, $invenabled);
 		$extrafields->addExtraField('qafinv_nextdate', 'QAFNextFollowup', 'date', 1006, '', 'facture', 0, 0, '', '', 0, $invreadperm, '5', 'QAFInvNextFollowupHelp', '', '', $langfile, $invenabled);
 
+		// Third party opt-out of automatic follow-ups, one checkbox per type. Only users with the module 'write'
+		// right of the type see it, so only they can change it: Dolibarr keeps the stored value of fields the
+		// user cannot see when the third party is saved. Named qafsoc_* so that no quote or invoice field
+		// gets it copied (Dolibarr merges the third party extrafields into the invoice creation form).
+		$writeperm = '$user->hasRight("quoteautofollowups", "followup", "write")';
+		$invwriteperm = '$user->hasRight("quoteautofollowups", "invoicefollowup", "write")';
+		$extrafields->addExtraField('qafsoc_donotfollowquotes', 'QAFSocDoNotFollowQuotes', 'boolean', 1001, '', 'societe', 0, 0, '', '', 1, $writeperm, '-1', 'QAFSocDoNotFollowQuotesHelp', '', '', $langfile, $enabled);
+		$extrafields->addExtraField('qafsoc_donotfollowinvoices', 'QAFSocDoNotFollowInvoices', 'boolean', 1002, '', 'societe', 0, 0, '', '', 1, $invwriteperm, '-1', 'QAFSocDoNotFollowInvoicesHelp', '', '', $langfile, $invenabled);
+
 		$result = $this->initEmailTemplate('propal_send', 'QUOTEAUTOFOLLOWUPS_EMAIL_TEMPLATE', 'QAFDefaultTemplate');
 		if ($result < 0) {
 			return $result;
