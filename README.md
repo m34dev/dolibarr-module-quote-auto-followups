@@ -36,6 +36,7 @@ Automatic follow-ups for commercial proposals (quotes) and unpaid customer invoi
 
 - One reminder email per customer listing all its overdue invoices, instead of one email per invoice.
 - Follow-ups of partially paid invoices (reminder of the remaining amount) and of replacement invoices.
+- Do not follow up an invoice while a direct debit is in progress: a direct debit request still pending, or included in a direct debit order not yet credited (Dolibarr tables `prelevement_demande` and `prelevement_bons`). Until the order is credited, the invoice has no payment and looks unpaid. The payment method "Direct debit" alone would not stop follow-ups, as nobody collects the money if no request was made.
 
 ### Prerequisites
 
